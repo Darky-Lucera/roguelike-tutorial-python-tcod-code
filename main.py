@@ -31,12 +31,14 @@ def main() -> None:
         y     = screen_height // 2,
         char  = "@",
         color = (255, 255, 255),
+        name  = "Player",          # Part-2. Exercise 1: Add names to entities
     )
     npc    = Entity(
         x     = screen_width // 2,
         y     = screen_height // 2 - 5,
         char  = "N",
         color = (255, 255, 0),
+        name  = "NPC",             # Part-2. Exercise 1: Add names to entities
     )
 
     entities = [npc, player]

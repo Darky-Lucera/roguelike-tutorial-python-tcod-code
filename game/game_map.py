@@ -23,6 +23,9 @@ class GameMap:
             tile_types.wall
         )
 
+        # Part-2. Exercise 3: Add a new tile type
+        self.tiles[10:16, 5:9] = tile_types.water
+
     def in_bounds(self, x: int, y: int) -> bool:
         """True if (x, y) is inside the map."""
         return 0 <= x < self.width and 0 <= y < self.height
