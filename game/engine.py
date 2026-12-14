@@ -1,19 +1,14 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
-
 import tcod.constants
-import tcod.event
 import tcod.map
 from tcod.console import Console
-from tcod.context import Context
 
 from game import hud
 from game.actions import Action
-from game.data import colors
+from game.data import colors, config
 from game.entities.entity import Actor
 from game.exceptions import Impossible
-from game.game_states import GameState, MainGameState
 from game.map.game_map import GameMap
 from game.message_log import MessageLog
 
@@ -26,7 +21,7 @@ class Engine:
         player: Actor,
 
         # Part-4. Exercise 1: Variable torch radius
-        fov_radius: int = 8,
+        fov_radius: int = config.FOV_RADIUS,
 
         # Part-4. Exercise 4: Fading memory
         fading_memory: bool  = False,
@@ -36,7 +31,6 @@ class Engine:
         self.player = player
 
         self.mouse_location: tuple[int, int] = (0, 0)
-        self.game_state: GameState = MainGameState(self)
 
         # Part-4. Exercise 1: Variable torch radius
         self.fov_radius = fov_radius
@@ -69,10 +63,6 @@ class Engine:
     def update_memory(self) -> None:
         # Part-4. Exercise 4: Fading memory
         self.game_map.memory[self.game_map.memory > 0] -= 1
-
-    def handle_events(self, events: Iterable[tcod.event.Event]) -> None:
-        for event in events:
-            self.game_state.handle_events(event)
 
     def take_turn(self, action: Action) -> bool:
         try:
@@ -111,9 +101,9 @@ class Engine:
         MessageLog.render(
             console = console,
             x       = 21,
-            y       = hud.HUD_Y + 1,
+            y       = config.HUD_Y + 1,
             width   = 40,
-            height  = hud.HUD_HEIGHT - 1,
+            height  = config.HUD_HEIGHT - 1,
         )
 
         hud.render_bar(
@@ -131,19 +121,10 @@ class Engine:
         hud.render_names_at_mouse_location(
             console        = console,
             x              = 21,
-            y              = hud.HUD_Y,
+            y              = config.HUD_Y,
             mouse_location = self.mouse_location,
             game_map       = self.game_map,
         )
 
         # Part-1. Exercise 3: Add a wait action
         console.print(x=0, y=console.height - 1, text=f"Turns: {self.turn_count}")
-
-    def run(self, context: Context, console: Console) -> None:
-        while True:
-            console.clear()
-            self.game_state.on_render(console=console)
-            context.present(console)
-            for event in tcod.event.wait():
-                event = context.convert_event(event)
-                self.handle_events([event])

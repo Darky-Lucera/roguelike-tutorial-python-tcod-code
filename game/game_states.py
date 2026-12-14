@@ -4,6 +4,7 @@ import math
 from typing import TYPE_CHECKING
 
 import tcod
+from tcod.image import Image
 
 from game.actions import (
     Action,
@@ -16,9 +17,11 @@ from game.actions import (
     TargetRequest,
     WaitAction,
 )
-from game.data import colors, keys
+from game.data import colors, config, keys
 from game.data.colors import Color
+from game.data.keys import key_label
 from game.message_log import MessageLog
+from game.setup_game import new_game
 
 if TYPE_CHECKING:
     from game.engine import Engine
@@ -82,20 +85,141 @@ def _trim_text(text: str, max_width: int) -> str:
     return text[:max_width - len(ellipsis)] + ellipsis
 
 
-class GameState:
+class BaseGameState:
+
+    def handle_events(self, event: tcod.event.Event) -> BaseGameState:
+        state = self.dispatch(event)
+        if isinstance(state, BaseGameState):
+            return state
+
+        return self
+
+    def dispatch(self, event: tcod.event.Event) -> Action | BaseGameState | None:
+        match event:
+            case tcod.event.Quit():
+                raise SystemExit()
+
+            case tcod.event.KeyDown():
+                return self.event_keydown(event)
+
+            case tcod.event.MouseButtonDown():
+                return self.event_mousebuttondown(event)
+
+        return None
+
+    def event_keydown(self, _event: tcod.event.KeyDown) -> Action | BaseGameState | None:
+        return None
+
+    def event_mousebuttondown(self, _event: tcod.event.MouseButtonDown) -> Action | None:
+        return None
+
+    def on_render(self, console: tcod.console.Console) -> None:
+        raise NotImplementedError()
+
+
+class MainMenuState(BaseGameState):
+    """Renders the main menu and handles its options."""
+
+    def __init__(self, author: str = "by caragones") -> None:
+        self.author = author
+        self._bg = Image.from_file(config.RES_DIR / "menu_background.png")
+
+    def on_render(self, console: tcod.console.Console) -> None:
+        # Draw the main menu background image
+        console.draw_semigraphics(self._bg, 0, 0)
+
+        menu_options = [
+            (keys.KEY_NEW_GAME,  "Play a new game", True),
+            (keys.KEY_QUIT_GAME, "Quit",            True),
+        ]
+
+        title_text = "ROGUELIKE TUTORIAL"
+        width      = max(len(title_text) + 4, console.width // 2 - 2)
+        height     = len(menu_options) + 6
+        x          = (console.width  - width)  // 2
+        y          = console.height // 3 - 5
+
+        # Draw the main box containing the title and options
+        _draw_panel(
+            console,
+            x,
+            y,
+            width,
+            height,
+            colors.MENU_TITLE,
+            colors.MENU_ROW_BG,
+            shadow = False,
+        )
+
+        title = f" {title_text} "
+        # Draw the centered title over the top frame
+        console.print(
+            x    = x + (width - len(title)) // 2,
+            y    = y,
+            text = title,
+            fg   = colors.MENU_TITLE,
+            bg   = colors.MENU_BG,
+        )
+
+        key_labels = [key_label(sym) for sym, _, _ in menu_options]
+        key_width  = max(len(label) for label in key_labels) + 2
+        row_x      = x + 4
+
+        for i, (label, (_, desc, enabled)) in enumerate(zip(key_labels, menu_options)):
+            row = y + 3 + i
+            fg = colors.MENU_TEXT if enabled else colors.MENU_TEXT_DISABLED
+            # Draw the key bound to this option
+            console.print(
+                row_x + 2,
+                row,
+                label,
+                fg = colors.BLACK if enabled else colors.MENU_TEXT_DISABLED,
+                bg = colors.MENU_ACCENT if enabled else colors.MENU_BG,
+            )
+
+            # Draw the option description
+            console.print(
+                row_x + key_width + 2,
+                row,
+                desc,
+                fg = fg,
+            )
+
+        # Draw the author credit in the bottom-right corner
+        console.print(
+            console.width - 2,
+            console.height - 2,
+            self.author,
+            fg        = colors.MENU_DIM,
+            alignment = tcod.constants.RIGHT,
+        )
+
+    def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
+        match event.sym:
+            case keys.KEY_NEW_GAME:
+                engine = new_game()
+                return MainGameState(engine)
+
+            case keys.KEY_QUIT_GAME:
+                raise SystemExit()
+
+        return None
+
+
+class GameState(BaseGameState):
 
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
 
-    def handle_events(self, event: tcod.event.Event) -> None:
-        action: Action | None = None
-
+    def handle_events(self, event: tcod.event.Event) -> BaseGameState:
+        action: Action | BaseGameState | None = None
         match event:
             case tcod.event.Quit():
                 action = EscapeAction()
 
             case tcod.event.MouseMotion():
                 self.engine.mouse_location = event.integer_position
+                return self
 
             case tcod.event.MouseButtonDown():
                 action = self.event_mousebuttondown(event)  # pylint: disable=assignment-from-none
@@ -103,33 +227,37 @@ class GameState:
             case tcod.event.KeyDown():
                 action = self.event_keydown(event)  # pylint: disable=assignment-from-none
 
+        if isinstance(action, BaseGameState):
+            return action
+
         if action is None or not self.engine.take_turn(action):
-            return
+            return self
 
         if not self.engine.player.is_alive:
-            self.engine.game_state = GameOverState(self.engine)
+            return GameOverState(self.engine)
 
-        elif isinstance(self.engine.game_state, ActionModalState):
-            self.engine.game_state = MainGameState(self.engine)
+        if isinstance(self, ActionModalState):
+            return MainGameState(self.engine)
 
-    def use_item(self, item: Item) -> Action | None:
+        return self
+
+    def use_item(self, item: Item) -> Action | BaseGameState | None:
         request = item.consumable.get_action(self.engine.player, self.engine)
         if not isinstance(request, TargetRequest):
             return request
 
         MessageLog.add_message(request.prompt, colors.NEEDS_TARGET)
         if isinstance(request, AreaTargetRequest):
-            self.engine.game_state = AreaRangedAttackState(
+            return AreaRangedAttackState(
                 self.engine,
                 item   = request.item,
                 radius = request.radius,
                 color  = request.color,
             )
-        else:
-            self.engine.game_state = SingleRangedAttackState(self.engine, request.item)
-        return None
 
-    def event_keydown(self, _event: tcod.event.KeyDown) -> Action | None:
+        return SingleRangedAttackState(self.engine, request.item)
+
+    def event_keydown(self, _event: tcod.event.KeyDown) -> Action | BaseGameState | None:
         return None
 
     def event_mousebuttondown(self, _event: tcod.event.MouseButtonDown) -> Action | None:
@@ -141,7 +269,7 @@ class GameState:
 
 class MainGameState(GameState):
 
-    def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
+    def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
         key = event.sym
 
         # Part-8. Exercise 2: Scroll the message panel
@@ -161,16 +289,16 @@ class MainGameState(GameState):
             return WaitAction()
 
         if key == keys.KEY_QUIT_GAME:
-            return EscapeAction()
+            return MainMenuState()
 
         if key == keys.KEY_PICKUP:
             return PickupAction()
 
         if key == keys.KEY_INVENTORY:
-            self.engine.game_state = InventoryUseState(self.engine)
+            return InventoryUseState(self.engine)
 
         if key == keys.KEY_DROP:
-            self.engine.game_state = InventoryDropState(self.engine)
+            return InventoryDropState(self.engine)
 
         # Part-10. Exercise 3: Persistent item keys
         for item in self.engine.player.inventory.items:
@@ -412,7 +540,7 @@ class InventoryState(ActionModalState):
             alignment = tcod.constants.CENTER,
         )
 
-    def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
+    def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
         player = self.engine.player
         key = event.sym
 
@@ -423,8 +551,7 @@ class InventoryState(ActionModalState):
                 return self.on_item_selected(stack[0])
 
         if key == keys.KEY_EXIT:
-            self.engine.game_state = MainGameState(self.engine)
-            return None
+            return MainGameState(self.engine)
 
         # Part-10. Exercise 3: Persistent item keys
         if ord("a") <= int(key) <= ord("z"):
@@ -433,7 +560,7 @@ class InventoryState(ActionModalState):
 
         return super().event_keydown(event)
 
-    def on_item_selected(self, item: Item) -> Action | None:
+    def on_item_selected(self, item: Item) -> Action | BaseGameState | None:
         raise NotImplementedError()
 
 
@@ -445,7 +572,7 @@ class InventoryUseState(InventoryState):
     ACCENT_COLOR = colors.INVENTORY_USE_ACCENT
     ROW_BG_COLOR = colors.INVENTORY_USE_ROW_BG
 
-    def on_item_selected(self, item: Item) -> Action | None:
+    def on_item_selected(self, item: Item) -> Action | BaseGameState | None:
         return self.use_item(item)
 
 
@@ -477,7 +604,7 @@ class SelectIndexState(ActionModalState):
             console.bg[x, y] = colors.WHITE
             console.fg[x, y] = colors.BLACK
 
-    def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
+    def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
         key = event.sym
         if key in keys.MOVE_KEYS:
             modifier = 1
@@ -502,8 +629,7 @@ class SelectIndexState(ActionModalState):
             return None
 
         if key == keys.KEY_EXIT:
-            self.engine.game_state = MainGameState(self.engine)
-            return None
+            return MainGameState(self.engine)
 
         return super().event_keydown(event)
 

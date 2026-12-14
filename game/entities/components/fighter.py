@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from game import dice
-from game.data import colors, sprites
+from game.data import colors, config, sprites
 from game.entities.components.base_component import ActorComponent
 from game.entities.render_order import RenderOrder
 from game.message_log import MessageLog
@@ -20,8 +20,8 @@ class Fighter(ActorComponent):
         defense: float,
         attack: float,
         # Part-7. Exercise 2: Combat effect: critical hits
-        critical_chance: float     = 0.1,
-        critical_multiplier: float = 2.0,
+        critical_chance: float     = config.DEFAULT_CRITICAL_CHANCE,
+        critical_multiplier: float = config.DEFAULT_CRITICAL_MULTIPLIER,
         # Part-7. Exercise 3: Flee behavior
         flee_threshold: float      = 0.0,
     ) -> None:

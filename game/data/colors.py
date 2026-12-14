@@ -121,3 +121,12 @@ HP_BAR_INJURED_FILLED  = Color(216, 168,  32)
 HP_BAR_INJURED_EMPTY   = Color( 58,  42,   8)
 HP_BAR_CRITICAL_FILLED = Color(200,  48,  48)
 HP_BAR_CRITICAL_EMPTY  = Color( 58,  16,  16)
+
+# Main menu colors
+MENU_TITLE             = Color(255, 255, 63)
+MENU_TEXT              = WHITE
+MENU_TEXT_DISABLED     = Color(128, 128, 128)
+MENU_BG                = Color(  0,   0,   0)
+MENU_ACCENT            = Color(192, 168,  32)
+MENU_ROW_BG            = Color( 34,  30,  12)
+MENU_DIM               = Color(184, 176, 112)

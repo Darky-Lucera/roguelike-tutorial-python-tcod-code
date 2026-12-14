@@ -1,0 +1,40 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+# Paths
+_ROOT     = Path(__file__).parent.parent.parent
+RES_DIR   = _ROOT / "res"
+
+# Screen / window
+SCREEN_WIDTH  = 80
+SCREEN_HEIGHT = 50
+TITLE         = "Roguelike Tutorial"
+VERSION       = "0.1.0"
+APP_ID        = "com.tutorial.roguelike"
+
+# HUD layout
+HUD_HEIGHT     = 6
+HUD_Y          = SCREEN_HEIGHT - HUD_HEIGHT  # the first row of the panel
+
+# Map generation
+MAP_WIDTH             = 80
+MAP_HEIGHT            = 44
+MAX_ROOMS             = 30
+ROOM_MIN_SIZE         = 7
+ROOM_MAX_SIZE         = 12
+MIN_MONSTERS_PER_ROOM = 0
+MAX_MONSTERS_PER_ROOM = 2
+MIN_ITEMS_PER_ROOM    = 0
+MAX_ITEMS_PER_ROOM    = 2
+
+# Field of view
+FOV_RADIUS = 10  # Part-4. Exercise 1: Variable torch radius
+
+# Part-4. Exercise 4: Fading memory
+FADING_MEMORY   = False
+MEMORY_DURATION = 10
+
+# Combat
+DEFAULT_CRITICAL_CHANCE     = 0.1
+DEFAULT_CRITICAL_MULTIPLIER = 2.0
