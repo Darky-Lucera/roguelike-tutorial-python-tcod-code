@@ -45,22 +45,36 @@ class BaseAI:
 
 
 class HostileEnemy(BaseAI):
-    """Chases the player when visible; waits otherwise."""
+    """Chases the player when visible; otherwise goes to where it last saw the player."""
+
+    # Part-6. Exercise 1: Monsters that remember
+    def __init__(self) -> None:
+        super().__init__()
+        self.target_position: tuple[int, int] | None = None
 
     def perform(self, engine: Engine, entity: Entity) -> None:
-        if not engine.game_map.visible[entity.x, entity.y]:
-            return  # Enemy is not in player's FOV; it cannot see the player either
-
+        # Part-6. Exercise 1: Monsters that remember
         target = engine.player
-        dx = target.x - entity.x
-        dy = target.y - entity.y
-        distance = max(abs(dx), abs(dy))
 
-        if distance <= 1:
-            BumpAction(dx, dy).perform(engine, entity)
+        if engine.game_map.visible[entity.x, entity.y]:
+            # In sight: remember where the player is, then engage
+            self.target_position = (target.x, target.y)
+
+            dx = target.x - entity.x
+            dy = target.y - entity.y
+            distance = max(abs(dx), abs(dy))
+            if distance <= 1:
+                BumpAction(dx, dy).perform(engine, entity)
+                return
+
+        # Reached the last seen tile without finding the player: the trail goes cold
+        elif (entity.x, entity.y) == self.target_position:
+            self.target_position = None
+
+        if self.target_position is None:
             return
 
-        path = self.get_path_to(engine, entity, target.x, target.y)
+        path = self.get_path_to(engine, entity, *self.target_position)
         if path:
             dest_x, dest_y = path[0]
             MovementAction(
