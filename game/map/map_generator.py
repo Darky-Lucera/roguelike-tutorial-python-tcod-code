@@ -65,16 +65,16 @@ class RectangularRoom:
         )
         return dx * dx + dy * dy
 
-    @property
-    def roughly_center(self) -> tuple[int, int]:
+    def roughly_center(self, rng: random.Random) -> tuple[int, int]:
         # Part-3. Exercise 3: Connect rooms using rough centers
         return (
-            random.randint(self.x1 + 2, self.x2 - 2),
-            random.randint(self.y1 + 2, self.y2 - 2),
+            rng.randint(self.x1 + 2, self.x2 - 2),
+            rng.randint(self.y1 + 2, self.y2 - 2),
         )
 
 
 def tunnel_between(
+    rng: random.Random,
     start: tuple[int, int],
     end: tuple[int, int],
 ) -> Iterator[tuple[int, int]]:
@@ -82,7 +82,7 @@ def tunnel_between(
     x1, y1 = start
     x2, y2 = end
 
-    if random.random() < 0.5:
+    if rng.random() < 0.5:
         corner_x, corner_y = x2, y1  # Horizontal first, then vertical
     else:
         corner_x, corner_y = x1, y2  # Vertical first, then horizontal
@@ -122,20 +122,19 @@ def generate_dungeon(
     seed: int,
 ) -> GameMap:
     """Generate a new dungeon map and place the player."""
-    # Part-3. Exercise 1: Reproducible dungeons
-    random.seed(seed)
+    rng = random.Random(seed)
 
-    dungeon = GameMap(map_width, map_height)
+    dungeon = GameMap(map_width, map_height, entities=[player])
 
     rooms: list[RectangularRoom] = []
 
     max_room_attempts = max_rooms * 2
     for _ in range(max_room_attempts):
-        room_width  = random.randint(room_min_size, room_max_size)
-        room_height = random.randint(room_min_size, room_max_size)
+        room_width  = rng.randint(room_min_size, room_max_size)
+        room_height = rng.randint(room_min_size, room_max_size)
 
-        x = random.randint(0, dungeon.width  - room_width  - 1)
-        y = random.randint(0, dungeon.height - room_height - 1)
+        x = rng.randint(0, dungeon.width  - room_width  - 1)
+        y = rng.randint(0, dungeon.height - room_height - 1)
 
         new_room = RectangularRoom(x, y, room_width, room_height)
 
@@ -163,8 +162,9 @@ def generate_dungeon(
 
             # All subsequent rooms: dig a tunnel to another room
             for x, y in tunnel_between(
-                nearest_room.roughly_center,
-                new_room.roughly_center,
+                rng,
+                nearest_room.roughly_center(rng),
+                new_room.roughly_center(rng),
             ):
                 dungeon.tiles[x, y] = tile_types.floor
 

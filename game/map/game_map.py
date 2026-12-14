@@ -1,21 +1,43 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
+
 import numpy as np
 from tcod.console import Console
 
 from game.map import tile_types
 
+if TYPE_CHECKING:
+    from game.entity import Entity
+
 
 class GameMap:
 
-    def __init__(self, width: int, height: int) -> None:
-        self.width  = width
+    def __init__(
+        self,
+        width: int,
+        height: int,
+        entities: Iterable[Entity] = (),
+    ) -> None:
+        self.width = width
         self.height = height
+        self.entities: list[Entity] = list(entities)
         self.tiles = np.full((width, height), fill_value=tile_types.wall, order="F")
+        self.visible = np.full((width, height), fill_value=False, order="F")
+        self.explored = np.full((width, height), fill_value=False, order="F")
 
     def in_bounds(self, x: int, y: int) -> bool:
         """True if (x, y) is inside the map."""
         return 0 <= x < self.width and 0 <= y < self.height
 
     def render(self, console: Console) -> None:
-        console.rgb[0 : self.width, 0 : self.height] = self.tiles["out_of_fov"]
+        console.rgb[0 : self.width, 0 : self.height] = np.select(
+            condlist   = [self.visible, self.explored],
+            choicelist = [self.tiles["in_fov"], self.tiles["out_of_fov"]],
+            default    = tile_types.UNSEEN,
+        )
+
+        for entity in self.entities:
+            if self.visible[entity.x, entity.y]:
+                console.print(entity.x, entity.y, entity.char, fg=entity.color)
