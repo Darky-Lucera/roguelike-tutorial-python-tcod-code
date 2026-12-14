@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -7,11 +8,11 @@ if TYPE_CHECKING:
     from game.entity import Entity
 
 
-class Action:
+class Action(ABC):
 
+    @abstractmethod
     def perform(self, engine: Engine, entity: Entity) -> None:
-        """Perform this action. Must be overridden by subclasses."""
-        raise NotImplementedError()
+        ...
 
 
 class EscapeAction(Action):
@@ -20,11 +21,22 @@ class EscapeAction(Action):
         raise SystemExit()
 
 
-class MovementAction(Action):
+# Part-1. Exercise 3: Add a wait action
+class WaitAction(Action):
+
+    def perform(self, engine: Engine, entity: Entity) -> None:
+        pass  # Do nothing; time still passes
+
+
+class ActionWithDirection(Action, ABC):
+    """Base for actions that have a dx/dy direction."""
 
     def __init__(self, dx: int, dy: int) -> None:
         self.dx = dx
         self.dy = dy
+
+
+class MovementAction(ActionWithDirection):
 
     def perform(self, engine: Engine, entity: Entity) -> None:
         dest_x = entity.x + self.dx
@@ -36,11 +48,34 @@ class MovementAction(Action):
         if not engine.game_map.tiles["walkable"][dest_x, dest_y]:
             return  # Destination is blocked by a tile
 
+        if engine.game_map.get_blocking_entity_at(dest_x, dest_y):
+            return  # Blocked by an entity; cannot move here
+
         entity.move(self.dx, self.dy)
 
 
-# Part-1. Exercise 3: Add a wait action
-class WaitAction(Action):
+class MeleeAction(ActionWithDirection):
 
     def perform(self, engine: Engine, entity: Entity) -> None:
-        pass
+        dest_x = entity.x + self.dx
+        dest_y = entity.y + self.dy
+        target = engine.game_map.get_blocking_entity_at(dest_x, dest_y)
+
+        if not target:
+            return
+
+        print(f"{entity.name} attacks {target.name}!")
+
+
+class BumpAction(ActionWithDirection):
+    """Move if the tile is free; attack if an entity is blocking it."""
+
+    def perform(self, engine: Engine, entity: Entity) -> None:
+        dest_x = entity.x + self.dx
+        dest_y = entity.y + self.dy
+
+        if engine.game_map.get_blocking_entity_at(dest_x, dest_y):
+            MeleeAction(self.dx, self.dy).perform(engine, entity)
+
+        else:
+            MovementAction(self.dx, self.dy).perform(engine, entity)

@@ -1,32 +1,44 @@
 from __future__ import annotations
 
+import copy
+from typing import TYPE_CHECKING
+
+from game.data import colors, sprites
+from game.data.colors import Color
+
+if TYPE_CHECKING:
+    from game.map.game_map import GameMap
+
 
 class Entity:
     """A generic object: player, enemy, item, etc."""
 
     def __init__(
         self,
-        x: int,
-        y: int,
-        char: str,
-        color: tuple[int, int, int],
-
-        # Part-2. Exercise 1: Add names to entities
-        name: str,
-
-        # Part-4. Exercise 3: Remember a discovered marker
-        stays_visible: bool = False,
+        x: int                = 0,
+        y: int                = 0,
+        char: str             = sprites.UNKNOWN,
+        color: Color          = colors.DEFAULT_FG,
+        name: str             = "<unnamed>",    # Part-2. Exercise 1: Add names to entities
+        stays_visible: bool   = False,          # Part-4. Exercise 3: Remember a discovered marker
+        blocks_movement: bool = False,
     ) -> None:
-        self.x = x
-        self.y = y
-        self.char = char
-        self.color = color
+        self.x               = x
+        self.y               = y
+        self.char            = char
+        self.color           = color
+        self.name            = name             # Part-2. Exercise 1: Add names to entities
+        self.stays_visible   = stays_visible    # Part-4. Exercise 3: Remember a discovered marker
+        self.blocks_movement = blocks_movement
 
-        # Part-2. Exercise 1: Add names to entities
-        self.name = name
+    def spawn(self, game_map: GameMap, x: int, y: int) -> Entity:
+        """Create a deep copy of this entity and place it on the map."""
+        clone = copy.deepcopy(self)
+        clone.x = x
+        clone.y = y
+        game_map.entities.append(clone)
 
-        # Part-4. Exercise 3: Remember a discovered marker
-        self.stays_visible = stays_visible
+        return clone
 
     def set_position(self, x: int, y: int) -> None:
         self.x = x

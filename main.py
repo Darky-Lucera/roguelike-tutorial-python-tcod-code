@@ -1,18 +1,20 @@
 from __future__ import annotations
 
+import copy
 import os
 import random
 from pathlib import Path
 
 import tcod
 
+from game import entity_factories
 from game.engine import Engine
-from game.entity import Entity
 from game.map.map_generator import generate_dungeon
 
 
 def main() -> None:
     seed = int(os.environ.get("GAME_SEED", random.getrandbits(64)))
+    # seed = 12345  # Write here the game seed to reproduce a map
     print(f"Game seed: {seed}")
 
     screen_width  = 80
@@ -25,6 +27,7 @@ def main() -> None:
     room_min_size = 7
 
     max_rooms = 30
+    max_monsters_per_room = 2
 
     tileset = tcod.tileset.load_tilesheet(
         Path(__file__).parent / "res" / "curses_12x12.png",
@@ -33,22 +36,17 @@ def main() -> None:
         tcod.tileset.CHARMAP_CP437,
     )
 
-    player = Entity(
-        x     = 0,
-        y     = 0,
-        char  = "@",
-        color = (255, 255, 255),
-        name  = "Player",          # Part-2. Exercise 1: Add names to entities
-    )
+    player = copy.deepcopy(entity_factories.player)
 
     game_map = generate_dungeon(
-        max_rooms     = max_rooms,
-        room_min_size = room_min_size,
-        room_max_size = room_max_size,
-        map_width     = map_width,
-        map_height    = map_height,
-        player        = player,
-        seed          = seed,
+        max_rooms             = max_rooms,
+        room_min_size         = room_min_size,
+        room_max_size         = room_max_size,
+        map_width             = map_width,
+        map_height            = map_height,
+        max_monsters_per_room = max_monsters_per_room,
+        player                = player,
+        seed                  = seed,
     )
 
     engine = Engine(
@@ -59,7 +57,7 @@ def main() -> None:
         fov_radius = 10,
 
         # Part-4. Exercise 4: Fading memory
-        fading_memory   = True,
+        fading_memory   = False,
         memory_duration = 10,
     )
 
