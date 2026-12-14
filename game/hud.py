@@ -38,7 +38,18 @@ def render_bar(
     total_width: int,
     y: int = HUD_Y + 1,
 ) -> None:
-    bar_width = math.ceil(float(current_value) / maximum_value * total_width)
+    # Part-8. Exercise 1: Colored HP bar
+    hp_ratio = float(current_value) / maximum_value
+    bar_width = math.ceil(hp_ratio * total_width)
+    if hp_ratio > 0.70:
+        bar_color_fg = colors.HP_BAR_HEALTHY_FILLED
+        bar_color_bg = colors.HP_BAR_HEALTHY_EMPTY
+    elif hp_ratio > 0.30:
+        bar_color_fg = colors.HP_BAR_INJURED_FILLED
+        bar_color_bg = colors.HP_BAR_INJURED_EMPTY
+    else:
+        bar_color_fg = colors.HP_BAR_CRITICAL_FILLED
+        bar_color_bg = colors.HP_BAR_CRITICAL_EMPTY
 
     console.draw_rect(
         x      = 0,
@@ -46,7 +57,7 @@ def render_bar(
         width  = total_width,
         height = 1,
         ch     = ord(' '),
-        bg     = colors.HP_BAR_EMPTY,
+        bg     = bar_color_bg,
     )
 
     if bar_width > 0:
@@ -56,7 +67,7 @@ def render_bar(
             width  = bar_width,
             height = 1,
             ch     = ord(' '),
-            bg     = colors.HP_BAR_FILLED,
+            bg     = bar_color_fg,
         )
 
     console.print(
@@ -83,9 +94,21 @@ def render_names_at_mouse_location(
     mouse_x, mouse_y = mouse_location
 
     if game_map.in_bounds(mouse_x, mouse_y) and game_map.visible[mouse_x, mouse_y]:
-        names = ", ".join(
-            display_name(entity)
-            for entity in game_map.entities
-            if entity.x == mouse_x and entity.y == mouse_y
-        )
+        # Part-8. Exercise 3: Entity details
+        names_at: list[str] = []
+        for entity in game_map.entities:
+            if entity.x != mouse_x or entity.y != mouse_y:
+                continue
+
+            if isinstance(entity, Actor) and entity.is_alive:
+                names_at.append(
+                    f"{entity.name} "
+                    f"(HP: {entity.fighter.hp:.1f}/{entity.fighter.max_hp:.1f}, "
+                    f"ATK: {entity.fighter.attack:.1f}, "
+                    f"DEF: {entity.fighter.defense:.1f})"
+                )
+            else:
+                names_at.append(display_name(entity))
+
+        names = ", ".join(names_at)
         console.print(x=x, y=y, text=names)

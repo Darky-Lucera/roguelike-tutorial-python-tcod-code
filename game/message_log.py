@@ -25,6 +25,8 @@ class Message:
 
 class MessageLog:
     messages: ClassVar[list[Message]] = []
+    # Part-8. Exercise 2: Scroll the message panel
+    scroll: ClassVar[int] = 0
 
     @classmethod
     def add_message(
@@ -39,12 +41,27 @@ class MessageLog:
         else:
             cls.messages.append(Message(text, fg))
 
+        # Part-8. Exercise 2: Scroll the message panel
+        cls.scroll = 0
+
     @classmethod
     def clear(cls) -> None:
         cls.messages.clear()
+        # Part-8. Exercise 2: Scroll the message panel
+        cls.scroll = 0
 
-    @staticmethod
+    # Part-8. Exercise 2: Scroll the message panel
+    @classmethod
+    def scroll_up(cls, amount: int = 1) -> None:
+        cls.scroll += amount
+
+    @classmethod
+    def scroll_down(cls, amount: int = 1) -> None:
+        cls.scroll = max(0, cls.scroll - amount)
+
+    @classmethod
     def render(
+        cls,
         console: tcod.console.Console,
         x: int,
         y: int,
@@ -57,7 +74,9 @@ class MessageLog:
                 wrapped_lines.append((line, message.fg))
 
         total = len(wrapped_lines)
-        start = max(0, total - height)
+        max_scroll = max(0, total - height)
+        cls.scroll = max(0, min(cls.scroll, max_scroll))
+        start = max(0, total - height - cls.scroll)
         end   = start + height
 
         for y_offset, (line, color) in enumerate(wrapped_lines[start:end]):

@@ -37,3 +37,7 @@ WAIT_KEYS = {
 }
 
 KEY_QUIT_GAME = tcod.event.KeySym.ESCAPE
+
+# Part-8. Exercise 2: Scroll the message panel
+LOG_SCROLL_UP   = tcod.event.KeySym.PAGEUP
+LOG_SCROLL_DOWN = tcod.event.KeySym.PAGEDOWN
