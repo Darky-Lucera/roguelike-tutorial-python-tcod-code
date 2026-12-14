@@ -27,6 +27,7 @@ def main() -> None:
     room_min_size = 7
 
     max_rooms = 30
+    min_monsters_per_room = 0  # Part-5. Exercise 1: Minimum monsters per room
     max_monsters_per_room = 2
 
     tileset = tcod.tileset.load_tilesheet(
@@ -44,6 +45,7 @@ def main() -> None:
         room_max_size         = room_max_size,
         map_width             = map_width,
         map_height            = map_height,
+        min_monsters_per_room = min_monsters_per_room,  # Part-5. Exercise 1: Minimum monsters per room
         max_monsters_per_room = max_monsters_per_room,
         player                = player,
         seed                  = seed,
