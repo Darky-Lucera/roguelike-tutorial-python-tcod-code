@@ -6,6 +6,14 @@ import tcod.event
 
 _SPECIAL_KEY_NAMES = {
     tcod.event.KeySym.ESCAPE: "Esc",
+    # Part-15. Exercise 1: Friendlier key names
+    tcod.event.KeySym.PAGEUP:   "PgUp",
+    tcod.event.KeySym.PAGEDOWN: "PgDn",
+    tcod.event.KeySym.RETURN:   "Enter",
+    tcod.event.KeySym.UP:       "Up",
+    tcod.event.KeySym.DOWN:     "Down",
+    tcod.event.KeySym.LEFT:     "Left",
+    tcod.event.KeySym.RIGHT:    "Right",
 }
 
 def key_label(sym: tcod.event.KeySym) -> str:
