@@ -6,8 +6,8 @@ import tcod
 
 from game.engine import Engine
 from game.entity import Entity
-from game.game_map import GameMap
 from game.input_handlers import EventHandler
+from game.map.map_generator import generate_dungeon
 
 
 def main() -> None:
@@ -16,6 +16,11 @@ def main() -> None:
 
     map_width  = 80
     map_height = 44
+
+    room_max_size = 12
+    room_min_size = 7
+
+    max_rooms = 30
 
     tileset = tcod.tileset.load_tilesheet(
         Path(__file__).parent / "res" / "curses_12x12.png",
@@ -27,26 +32,24 @@ def main() -> None:
     event_handler = EventHandler()
 
     player = Entity(
-        x     = screen_width // 2,
-        y     = screen_height // 2,
+        x     = 0,
+        y     = 0,
         char  = "@",
         color = (255, 255, 255),
         name  = "Player",          # Part-2. Exercise 1: Add names to entities
     )
-    npc    = Entity(
-        x     = screen_width // 2,
-        y     = screen_height // 2 - 5,
-        char  = "N",
-        color = (255, 255, 0),
-        name  = "NPC",             # Part-2. Exercise 1: Add names to entities
+
+    game_map = generate_dungeon(
+        max_rooms     = max_rooms,
+        room_min_size = room_min_size,
+        room_max_size = room_max_size,
+        map_width     = map_width,
+        map_height    = map_height,
+        player        = player,
     )
 
-    entities = [npc, player]
-
-    game_map = GameMap(map_width, map_height)
-
     engine = Engine(
-        entities      = entities,
+        entities      = [player],
         event_handler = event_handler,
         game_map      = game_map,
         player        = player,

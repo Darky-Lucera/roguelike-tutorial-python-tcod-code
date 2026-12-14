@@ -1,0 +1,132 @@
+from __future__ import annotations
+
+import random
+from collections.abc import Iterator
+from typing import TYPE_CHECKING
+
+import tcod
+
+from game.map import tile_types
+from game.map.game_map import GameMap
+
+if TYPE_CHECKING:
+    from game.entity import Entity
+
+
+class RectangularRoom:
+
+    def __init__(self, x: int, y: int, width: int, height: int) -> None:
+        self.x1 = x
+        self.y1 = y
+        self.x2 = x + width
+        self.y2 = y + height
+
+    @property
+    def center(self) -> tuple[int, int]:
+        return (
+            (self.x1 + self.x2) // 2,
+            (self.y1 + self.y2) // 2,
+        )
+
+    @property
+    def inner(self) -> tuple[slice, slice]:
+        """The interior of the room as numpy slices."""
+        return (
+            slice(self.x1 + 1, self.x2),
+            slice(self.y1 + 1, self.y2),
+        )
+
+    def intersects(self, other: RectangularRoom) -> bool:
+        """True if this room overlaps another. Sharing just the outer wall does not count."""
+        return (
+            self.x1 < other.x2
+            and self.x2 > other.x1
+            and self.y1 < other.y2
+            and self.y2 > other.y1
+        )
+
+
+def tunnel_between(
+    start: tuple[int, int],
+    end: tuple[int, int],
+) -> Iterator[tuple[int, int]]:
+    """Yield the (x, y) coordinates of an L-shaped tunnel."""
+    x1, y1 = start
+    x2, y2 = end
+
+    if random.random() < 0.5:
+        corner_x, corner_y = x2, y1  # Horizontal first, then vertical
+    else:
+        corner_x, corner_y = x1, y2  # Vertical first, then horizontal
+
+    for x, y in tcod.los.bresenham((x1, y1), (corner_x, corner_y)).tolist():
+        yield x, y
+
+    for x, y in tcod.los.bresenham((corner_x, corner_y), (x2, y2)).tolist():
+        yield x, y
+
+
+def open_diagonal_gaps(dungeon: GameMap) -> None:
+    """Dig one wall wherever two floor tiles touch only at a corner."""
+    walkable = dungeon.tiles["walkable"]
+
+    for x in range(dungeon.width - 1):
+        for y in range(dungeon.height - 1):
+            top_left     = walkable[x, y]
+            top_right    = walkable[x + 1, y]
+            bottom_left  = walkable[x, y + 1]
+            bottom_right = walkable[x + 1, y + 1]
+
+            # Dig only in the right column: the loop will not check the left one again
+            if top_left and bottom_right and not top_right and not bottom_left:
+                dungeon.tiles[x + 1, y] = tile_types.floor
+            elif top_right and bottom_left and not top_left and not bottom_right:
+                dungeon.tiles[x + 1, y + 1] = tile_types.floor
+
+
+def generate_dungeon(
+    max_rooms: int,
+    room_min_size: int,
+    room_max_size: int,
+    map_width: int,
+    map_height: int,
+    player: Entity,
+) -> GameMap:
+    """Generate a new dungeon map and place the player."""
+    dungeon = GameMap(map_width, map_height)
+
+    rooms: list[RectangularRoom] = []
+
+    max_room_attempts = max_rooms * 2
+    for _ in range(max_room_attempts):
+        room_width  = random.randint(room_min_size, room_max_size)
+        room_height = random.randint(room_min_size, room_max_size)
+
+        x = random.randint(0, dungeon.width  - room_width  - 1)
+        y = random.randint(0, dungeon.height - room_height - 1)
+
+        new_room = RectangularRoom(x, y, room_width, room_height)
+
+        # Skip this room if it overlaps with any existing room
+        if any(new_room.intersects(other) for other in rooms):
+            continue
+
+        # Dig out the interior
+        dungeon.tiles[new_room.inner] = tile_types.floor
+
+        if not rooms:
+            # First room: place the player here
+            player.set_position(*new_room.center)
+
+        else:
+            # All subsequent rooms: dig a tunnel to the previous room
+            for x, y in tunnel_between(rooms[-1].center, new_room.center):
+                dungeon.tiles[x, y] = tile_types.floor
+
+        rooms.append(new_room)
+        if len(rooms) >= max_rooms:
+            break
+
+    open_diagonal_gaps(dungeon)
+
+    return dungeon
