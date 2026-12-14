@@ -7,7 +7,9 @@ import tcod
 from game.actions import (
     Action,
     BumpAction,
+    DropItem,
     EscapeAction,
+    PickupAction,
     WaitAction,
 )
 from game.data import colors, keys
@@ -16,6 +18,7 @@ from game.message_log import MessageLog
 
 if TYPE_CHECKING:
     from game.engine import Engine
+    from game.entities.entity import Item
 
 
 def _draw_panel(
@@ -63,23 +66,44 @@ def _draw_panel(
     )
 
 
+def _trim_text(text: str, max_width: int) -> str:
+    ellipsis = "..."
+
+    if len(text) <= max_width:
+        return text
+
+    if max_width <= len(ellipsis):
+        return text[:max_width]
+
+    return text[:max_width - len(ellipsis)] + ellipsis
+
+
 class GameState:
 
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
 
-    def handle_events(self, event: tcod.event.Event) -> Action | None:
+    def handle_events(self, event: tcod.event.Event) -> None:
+        action: Action | None = None
+
         match event:
             case tcod.event.Quit():
-                return EscapeAction()
+                action = EscapeAction()
 
             case tcod.event.MouseMotion():
                 self.engine.mouse_location = event.integer_position
 
             case tcod.event.KeyDown():
-                return self.event_keydown(event)
+                action = self.event_keydown(event)  # pylint: disable=assignment-from-none
 
-        return None
+        if action is None or not self.engine.take_turn(action):
+            return
+
+        if not self.engine.player.is_alive:
+            self.engine.game_state = GameOverState(self.engine)
+
+        elif isinstance(self.engine.game_state, (InventoryUseState, InventoryDropState)):
+            self.engine.game_state = MainGameState(self.engine)
 
     def event_keydown(self, _event: tcod.event.KeyDown) -> Action | None:
         return None
@@ -111,6 +135,15 @@ class MainGameState(GameState):
 
         if key == keys.KEY_QUIT_GAME:
             return EscapeAction()
+
+        if key == keys.KEY_PICKUP:
+            return PickupAction()
+
+        if key == keys.KEY_INVENTORY:
+            self.engine.game_state = InventoryUseState(self.engine)
+
+        if key == keys.KEY_DROP:
+            self.engine.game_state = InventoryDropState(self.engine)
 
         return None
 
@@ -170,3 +203,192 @@ class GameOverState(GameState):
             return EscapeAction()
 
         return None
+
+
+class InventoryState(GameState):
+    """Base class for inventory screens (use and drop share the same UI)."""
+
+    TITLE        = "<missing title>"
+    PROMPT       = "<missing prompt>"
+    EMPTY_TEXT   = "Your pack is empty."
+    FG_COLOR     = colors.WHITE
+    BG_COLOR     = colors.BLACK
+    ACCENT_COLOR = colors.WHITE
+    ROW_BG_COLOR = colors.BLACK
+
+    def on_render(self, console: tcod.console.Console) -> None:
+        super().on_render(console)  # draws the map behind the overlay
+
+        # Dim the map background to highlight the inventory
+        console.fg[:] = console.fg // 2
+        console.bg[:] = console.bg // 2
+
+        inventory = self.engine.player.inventory
+        number_of_items_in_inventory = len(inventory.items)
+
+        slot_count   = f"({len(inventory.items)} / {inventory.capacity} slots)"
+        max_height   = console.height - 4
+        height       = min(max(8, number_of_items_in_inventory + 7), max_height)
+        visible_rows = min(number_of_items_in_inventory, max(0, height - 7))
+
+        item_width = max((len(item.name) for item in inventory.items), default=0) + 18
+        width = min(
+            console.width - 4,
+            max(
+                46,
+                len(self.TITLE) + 4,
+                len(self.PROMPT) + 6,
+                len(slot_count) + 6,
+                item_width,
+            ),
+        )
+
+        x = (console.width  - width)  // 2
+        y = (console.height - height) // 2
+
+        # Draw the inventory box
+        _draw_panel(console, x, y, width, height, self.FG_COLOR, self.BG_COLOR)
+
+        title = f" {self.TITLE} "
+        # Draw the inventory title over the frame
+        console.print(
+            x    = x + (width - len(title)) // 2,
+            y    = y,
+            text = title,
+            fg   = colors.INVENTORY_MENU_TITLE,
+            bg   = self.BG_COLOR,
+        )
+
+        # Draw the main help text
+        console.print(
+            x         = console.width // 2,
+            y         = y + 2,
+            text      = self.PROMPT,
+            fg        = colors.INVENTORY_MENU_TEXT,
+            alignment = tcod.constants.CENTER,
+        )
+
+        row_x = x + 3
+        row_width = width - 6
+        if visible_rows > 0:
+            name_width = max(1, row_width - 12)
+            for i, item in enumerate(inventory.items[:visible_rows]):
+                item_key = chr(ord("a") + i)
+                row_y = y + 4 + i
+
+                # Draw the background for one item row
+                console.draw_rect(
+                    x      = row_x,
+                    y      = row_y,
+                    width  = row_width,
+                    height = 1,
+                    ch     = ord(" "),
+                    bg     = self.ROW_BG_COLOR,
+                )
+
+                # Draw the key that selects this item
+                console.print(
+                    row_x + 2,
+                    row_y,
+                    f"[ {item_key} ]",
+                    fg = colors.INVENTORY_MENU_KEY,
+                    bg = self.ACCENT_COLOR,
+                )
+
+                # Draw the item glyph using its own color
+                console.print(
+                    row_x + 8,
+                    row_y,
+                    item.char,
+                    fg = item.color,
+                    bg = self.ROW_BG_COLOR,
+                )
+
+                # Draw the item name, trimmed if it does not fit
+                console.print(
+                    row_x + 10,
+                    row_y,
+                    _trim_text(item.name, name_width),
+                    fg = colors.INVENTORY_MENU_TEXT,
+                    bg = self.ROW_BG_COLOR,
+                )
+
+        else:
+            row_y = y + 4
+
+            # Draw the empty row when there are no items
+            console.draw_rect(
+                x      = row_x,
+                y      = row_y,
+                width  = row_width,
+                height = 1,
+                ch     = ord(" "),
+                bg     = self.ROW_BG_COLOR,
+            )
+
+            # Draw the empty-inventory message
+            console.print(
+                x         = console.width // 2,
+                y         = row_y,
+                text      = self.EMPTY_TEXT,
+                fg        = colors.INVENTORY_MENU_DIM,
+                bg        = self.ROW_BG_COLOR,
+                alignment = tcod.constants.CENTER,
+            )
+
+        # Draw the used-slots counter after the item list
+        console.print(
+            x         = console.width // 2,
+            y         = y + height - 2,
+            text      = slot_count,
+            fg        = colors.INVENTORY_MENU_DIM,
+            bg        = self.BG_COLOR,
+            alignment = tcod.constants.CENTER,
+        )
+
+    def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
+        player = self.engine.player
+        key = event.sym
+        index = key - tcod.event.KeySym.A
+
+        if 0 <= index <= 25:
+            try:
+                selected_item = player.inventory.items[index]
+            except IndexError:
+                MessageLog.add_message("Invalid entry.", colors.INVALID)
+                return None
+
+            return self.on_item_selected(selected_item)
+
+        if key == keys.KEY_EXIT:
+            self.engine.game_state = MainGameState(self.engine)
+            return None
+
+        return super().event_keydown(event)
+
+    def on_item_selected(self, item: Item) -> Action | None:
+        raise NotImplementedError()
+
+
+class InventoryUseState(InventoryState):
+    TITLE        = "Use Item"
+    PROMPT       = "Select an item to use:"
+    FG_COLOR     = colors.INVENTORY_USE_FG
+    BG_COLOR     = colors.INVENTORY_USE_BG
+    ACCENT_COLOR = colors.INVENTORY_USE_ACCENT
+    ROW_BG_COLOR = colors.INVENTORY_USE_ROW_BG
+
+    def on_item_selected(self, item: Item) -> Action | None:
+        return item.consumable.get_action(self.engine.player, self.engine)
+
+
+class InventoryDropState(InventoryState):
+    TITLE        = "Drop Item"
+    PROMPT       = "Select an item to drop:"
+    FG_COLOR     = colors.INVENTORY_DROP_FG
+    BG_COLOR     = colors.INVENTORY_DROP_BG
+    ACCENT_COLOR = colors.INVENTORY_DROP_ACCENT
+    ROW_BG_COLOR = colors.INVENTORY_DROP_ROW_BG
+
+    def on_item_selected(self, item: Item) -> Action | None:
+        return DropItem(item=item)

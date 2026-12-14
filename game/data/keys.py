@@ -18,16 +18,6 @@ MOVE_KEYS = {
     tcod.event.KeySym.KP_7:     (-1, -1), # LEFT  - UP
     tcod.event.KeySym.KP_8:     ( 0, -1), #         UP
     tcod.event.KeySym.KP_9:     ( 1, -1), # RIGHT - UP
-
-    # Vi keys
-    tcod.event.KeySym.B:        (-1,  1), # LEFT  - DOWN
-    tcod.event.KeySym.J:        ( 0,  1), #         DOWN
-    tcod.event.KeySym.N:        ( 1,  1), # RIGHT - DOWN
-    tcod.event.KeySym.H:        (-1,  0), # LEFT
-    tcod.event.KeySym.L:        ( 1,  0), # RIGHT
-    tcod.event.KeySym.Y:        (-1, -1), # LEFT  - UP
-    tcod.event.KeySym.K:        ( 0, -1), #         UP
-    tcod.event.KeySym.U:        ( 1, -1), # RIGHT - UP
 }
 
 WAIT_KEYS = {
@@ -36,8 +26,13 @@ WAIT_KEYS = {
     tcod.event.KeySym.CLEAR,
 }
 
-KEY_QUIT_GAME = tcod.event.KeySym.ESCAPE
+KEY_QUIT_GAME   = tcod.event.KeySym.ESCAPE
+KEY_EXIT        = tcod.event.KeySym.ESCAPE
 
 # Part-8. Exercise 2: Scroll the message panel
 LOG_SCROLL_UP   = tcod.event.KeySym.PAGEUP
 LOG_SCROLL_DOWN = tcod.event.KeySym.PAGEDOWN
+
+KEY_PICKUP      = tcod.event.KeySym.G
+KEY_INVENTORY   = tcod.event.KeySym.I
+KEY_DROP        = tcod.event.KeySym.D
