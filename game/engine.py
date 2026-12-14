@@ -1,16 +1,24 @@
 from __future__ import annotations
 
+import lzma
+import pickle
+from pathlib import Path
+from typing import TYPE_CHECKING
+
 import tcod.constants
 import tcod.map
 from tcod.console import Console
 
-from game import hud
+from game import dice, hud
 from game.actions import Action
 from game.data import colors, config
 from game.entities.entity import Actor
 from game.exceptions import Impossible
 from game.map.game_map import GameMap
 from game.message_log import MessageLog
+
+if TYPE_CHECKING:
+    from game.game_states import BaseGameState
 
 
 class Engine:
@@ -128,3 +136,34 @@ class Engine:
 
         # Part-1. Exercise 3: Add a wait action
         console.print(x=0, y=console.height - 1, text=f"Turns: {self.turn_count}")
+
+    def save_as(self, filename: str | Path, active_state: BaseGameState) -> None:
+        save_data = lzma.compress(
+            pickle.dumps(
+                {
+                    "state": active_state,
+                    "message_log": MessageLog.messages,
+                    "dice": dice.rng.getstate(),
+                }
+            )
+        )
+
+        path = Path(filename)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path = path.with_suffix(".tmp")
+        tmp_path.write_bytes(save_data)
+        tmp_path.replace(path)
+
+    @staticmethod
+    def load(filename: str | Path) -> BaseGameState:
+        save_data = Path(filename).read_bytes()
+        data = pickle.loads(lzma.decompress(save_data))
+        state = data["state"]
+        # Every GameState keeps its engine. engine.py cannot import game_states.py
+        # (import cycle), so the engine is how a game state is recognized here.
+        if not isinstance(getattr(state, "engine", None), Engine):
+            raise TypeError(f"The save file holds {type(state).__name__}, not a game state.")
+
+        MessageLog.messages = data["message_log"]
+        dice.rng.setstate(data["dice"])
+        return state

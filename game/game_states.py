@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import logging
 import math
+import textwrap
 from typing import TYPE_CHECKING
 
 import tcod
@@ -21,11 +23,13 @@ from game.data import colors, config, keys
 from game.data.colors import Color
 from game.data.keys import key_label
 from game.message_log import MessageLog
-from game.setup_game import new_game
+from game.setup_game import load_game, new_game
 
 if TYPE_CHECKING:
     from game.engine import Engine
     from game.entities.entity import Item
+
+logger = logging.getLogger(__name__)
 
 
 def _draw_panel(
@@ -117,6 +121,74 @@ class BaseGameState:
         raise NotImplementedError()
 
 
+class PopupMessageState(BaseGameState):
+    """Display a message rendered over the parent state with a darkened overlay."""
+
+    def __init__(self, parent_state: BaseGameState, text: str) -> None:
+        self.parent = parent_state
+        self.text   = text
+
+    def on_render(self, console: tcod.console.Console) -> None:
+        self.parent.on_render(console)
+
+        # Dim the screen behind the popup
+        console.fg[:] = console.fg // 2
+        console.bg[:] = console.bg // 2
+
+        title = " Message "
+        hint = "Press any key"
+        max_lines = max(1, console.height - 8)
+        max_width = console.width - 10
+        lines: list[str] = []
+        for raw_line in self.text.split("\n"):
+            # Wrap long lines instead of cutting them, like the message log
+            lines.extend(textwrap.wrap(raw_line, max_width) or [""])
+        lines = lines[:max_lines]
+        width = min(
+            console.width - 4,
+            max(len(title), len(hint), *(len(line) for line in lines)) + 6,
+        )
+        height = len(lines) + 5
+        x      = (console.width  - width)  // 2
+        y      = (console.height - height) // 2
+
+        # Draw the popup box
+        _draw_panel(console, x, y, width, height, colors.POPUP_FRAME, colors.POPUP_BG)
+
+        # Draw the popup title over the frame
+        console.print(
+            x    = x + (width - len(title)) // 2,
+            y    = y,
+            text = title,
+            fg   = colors.POPUP_TITLE,
+            bg   = colors.POPUP_BG,
+        )
+
+        for i, line in enumerate(lines):
+            # Draw each message line centered inside the popup
+            console.print(
+                console.width // 2,
+                y + 2 + i,
+                line,
+                fg        = colors.POPUP_TEXT,
+                bg        = colors.POPUP_BG,
+                alignment = tcod.constants.CENTER,
+            )
+
+        # Draw the close hint at the bottom of the popup
+        console.print(
+            x         = console.width // 2,
+            y         = y + height - 2,
+            text      = hint,
+            fg        = colors.POPUP_DIM,
+            bg        = colors.POPUP_BG,
+            alignment = tcod.constants.CENTER,
+        )
+
+    def event_keydown(self, _event: tcod.event.KeyDown) -> Action | BaseGameState | None:
+        return self.parent
+
+
 class MainMenuState(BaseGameState):
     """Renders the main menu and handles its options."""
 
@@ -129,8 +201,9 @@ class MainMenuState(BaseGameState):
         console.draw_semigraphics(self._bg, 0, 0)
 
         menu_options = [
-            (keys.KEY_NEW_GAME,  "Play a new game", True),
-            (keys.KEY_QUIT_GAME, "Quit",            True),
+            (keys.KEY_NEW_GAME,  "Play a new game",    True),
+            (keys.KEY_CONTINUE,  "Continue last game", config.SAVE_PATH.exists()),
+            (keys.KEY_QUIT_GAME, "Quit",               True),
         ]
 
         title_text = "ROGUELIKE TUTORIAL"
@@ -203,6 +276,19 @@ class MainMenuState(BaseGameState):
             case keys.KEY_QUIT_GAME:
                 raise SystemExit()
 
+            case keys.KEY_CONTINUE:
+                if not config.SAVE_PATH.exists():
+                    return PopupMessageState(self, "No saved game to load.")
+
+                try:
+                    return load_game(config.SAVE_PATH)
+
+                except FileNotFoundError:
+                    return PopupMessageState(self, "No saved game to load.")
+
+                except (RuntimeError, OSError) as ex:
+                    return PopupMessageState(self, f"Failed to load save:\n{ex}")
+
         return None
 
 
@@ -234,7 +320,9 @@ class GameState(BaseGameState):
             return self
 
         if not self.engine.player.is_alive:
-            return GameOverState(self.engine)
+            new_state = GameOverState(self.engine)
+            new_state.on_enter()
+            return new_state
 
         if isinstance(self, ActionModalState):
             return MainGameState(self.engine)
@@ -289,6 +377,17 @@ class MainGameState(GameState):
             return WaitAction()
 
         if key == keys.KEY_QUIT_GAME:
+            try:
+                self.engine.save_as(config.SAVE_PATH, self)
+                print(f"Game saved at {config.SAVE_PATH}.")
+
+            except Exception:  # pylint: disable=broad-exception-caught
+                logger.exception("Could not save the game.")
+                return PopupMessageState(
+                    self,
+                    "Could not save the game.\nSee the terminal for details.",
+                )
+
             return MainMenuState()
 
         if key == keys.KEY_PICKUP:
@@ -312,6 +411,12 @@ class GameOverState(GameState):
     TITLE    = "GAME OVER"
     FG_COLOR = colors.GAME_OVER_FRAME
     BG_COLOR = colors.GAME_OVER_PANEL_BG
+
+    def on_enter(self) -> None:
+        try:
+            config.SAVE_PATH.unlink(missing_ok=True)
+        except OSError:
+            logger.exception("Could not delete the save file.")
 
     def on_render(self, console: tcod.console.Console) -> None:
         super().on_render(console)
