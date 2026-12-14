@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from game.components.ai import HostileEnemy
 from game.data import colors, sprites
 from game.entity import Entity
 
@@ -15,6 +16,7 @@ orc = Entity(
     color           = colors.ORC,
     name            = "Orc",
     blocks_movement = True,
+    ai              = HostileEnemy(),
 )
 
 troll = Entity(
@@ -22,6 +24,7 @@ troll = Entity(
     color           = colors.TROLL,
     name            = "Troll",
     blocks_movement = True,
+    ai              = HostileEnemy(),
 )
 
 # Part-5. Exercise 2: Weighted monster table

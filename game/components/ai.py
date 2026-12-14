@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import numpy as np
+import tcod
+
+from game.actions import BumpAction, MovementAction
+
+if TYPE_CHECKING:
+    from game.engine import Engine
+    from game.entity import Entity
+
+
+class BaseAI:
+
+    def perform(self, engine: Engine, entity: Entity) -> None:
+        raise NotImplementedError()
+
+    def get_path_to(
+        self,
+        engine: Engine,
+        entity: Entity,
+        dest_x: int,
+        dest_y: int,
+    ) -> list[tuple[int, int]]:
+        """Compute an A* path from entity to (dest_x, dest_y)."""
+        cost = np.array(engine.game_map.tiles["walkable"], dtype=np.int8)
+
+        # Increase cost of tiles occupied by other entities so the pathfinder
+        # routes around them rather than through them
+        for other in engine.game_map.entities:
+            if other is not entity and other.blocks_movement and cost[other.x, other.y]:
+                cost[other.x, other.y] += 10
+
+        graph = tcod.path.SimpleGraph(cost=cost, cardinal=2, diagonal=3)
+        pathfinder = tcod.path.Pathfinder(graph)
+        pathfinder.add_root((entity.x, entity.y))
+
+        # [1:] drops the starting position (current tile)
+        path: list[list[int]] = pathfinder.path_to((dest_x, dest_y))[1:].tolist()
+
+        # pylint: disable=unnecessary-comprehension
+        return [(x, y) for x, y in path]
+
+
+class HostileEnemy(BaseAI):
+    """Chases the player when visible; waits otherwise."""
+
+    def perform(self, engine: Engine, entity: Entity) -> None:
+        if not engine.game_map.visible[entity.x, entity.y]:
+            return  # Enemy is not in player's FOV; it cannot see the player either
+
+        target = engine.player
+        dx = target.x - entity.x
+        dy = target.y - entity.y
+        distance = max(abs(dx), abs(dy))
+
+        if distance <= 1:
+            BumpAction(dx, dy).perform(engine, entity)
+            return
+
+        path = self.get_path_to(engine, entity, target.x, target.y)
+        if path:
+            dest_x, dest_y = path[0]
+            MovementAction(
+                dx = dest_x - entity.x,
+                dy = dest_y - entity.y,
+            ).perform(engine, entity)
