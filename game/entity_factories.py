@@ -23,3 +23,17 @@ troll = Entity(
     name            = "Troll",
     blocks_movement = True,
 )
+
+# Part-5. Exercise 2: Weighted monster table
+monster_chances = [
+    (orc,   25),
+    (troll, 75),
+]
+
+# Part-5. Exercise 3: Passive blocking entities
+chest = Entity(
+    char            = sprites.CHEST,
+    color           = colors.CHEST,
+    name            = "Chest",
+    blocks_movement = True,
+)

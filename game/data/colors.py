@@ -29,6 +29,7 @@ DEFAULT_FG          = Color(255, 255, 255)
 PLAYER              = Color(255, 255, 255)
 ORC                 = Color( 63, 127,  63)
 TROLL               = Color(  0, 127,   0)
+CHEST               = Color(180, 128,  40)  # Part-5. Exercise 3: Passive blocking entities
 
 # Map colors: unseen
 UNSEEN_FG           = Color(255, 255, 255)

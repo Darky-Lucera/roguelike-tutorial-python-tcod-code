@@ -96,20 +96,26 @@ def place_entities(
     rng: random.Random,
     room: RectangularRoom,
     dungeon: GameMap,
+    min_monsters: int,  # Part-5. Exercise 1: Minimum monsters per room
     max_monsters: int,
 ) -> None:
-    number_of_monsters = rng.randint(0, max_monsters)
+    # Part-5. Exercise 1: Minimum monsters per room
+    number_of_monsters = rng.randint(min_monsters, max_monsters)
+
+    # Part-5. Exercise 2: Weighted monster table
+    monster_templates, monster_weights = zip(*entity_factories.monster_chances)
 
     for _ in range(number_of_monsters):
         x = rng.randint(room.x1 + 1, room.x2 - 1)
         y = rng.randint(room.y1 + 1, room.y2 - 1)
 
         if not any(entity.x == x and entity.y == y for entity in dungeon.entities):
-            if rng.random() < 0.8:  # 80% chance of troll
-                entity_factories.troll.spawn(dungeon, x, y)
-
-            else:
-                entity_factories.orc.spawn(dungeon, x, y)
+            monsters = rng.choices(
+                monster_templates,
+                weights = monster_weights,
+                k       = 1,
+            )
+            monsters[0].spawn(dungeon, x, y)
 
 
 def open_diagonal_gaps(dungeon: GameMap) -> None:
@@ -136,6 +142,7 @@ def generate_dungeon(
     room_max_size: int,
     map_width: int,
     map_height: int,
+    min_monsters_per_room: int,  # Part-5. Exercise 1: Minimum monsters per room
     max_monsters_per_room: int,
     player: Entity,
     seed: int,
@@ -187,7 +194,17 @@ def generate_dungeon(
             ):
                 dungeon.tiles[x, y] = tile_types.floor
 
-            place_entities(rng, new_room, dungeon, max_monsters_per_room)
+            if len(rooms) == 1:
+                # Part-5. Exercise 3: Passive blocking entities
+                entity_factories.chest.spawn(dungeon, *new_room.center)
+
+            place_entities(
+                rng,
+                new_room,
+                dungeon,
+                min_monsters_per_room,  # Part-5. Exercise 1: Minimum monsters per room
+                max_monsters_per_room,
+            )
 
         rooms.append(new_room)
         if len(rooms) >= max_rooms:
