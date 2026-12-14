@@ -1,0 +1,4 @@
+* text=auto eol=lf
+
+# Batch files are left untouched: cmd.exe misparses them with LF endings.
+*.bat -text
