@@ -1,30 +1,33 @@
 from __future__ import annotations
 
-from game.components.ai import HostileEnemy
 from game.data import colors, sprites
-from game.entity import Entity
+from game.entities.components.ai import HostileEnemy
+from game.entities.components.fighter import Fighter
+from game.entities.entity import Actor, Entity
+from game.entities.render_order import RenderOrder
 
-player = Entity(
+player = Actor(
     char            = sprites.PLAYER,
     color           = colors.PLAYER,
     name            = "Player",
-    blocks_movement = True,
+    ai              = None,  # player is controlled by the keyboard
+    fighter         = Fighter(hp=30.0, defense=2.0, attack=6.0),
 )
 
-orc = Entity(
+orc = Actor(
     char            = sprites.ORC,
     color           = colors.ORC,
     name            = "Orc",
-    blocks_movement = True,
     ai              = HostileEnemy(),
+    fighter         = Fighter(hp=18.0, defense=1.0, attack=4.0),
 )
 
-troll = Entity(
+troll = Actor(
     char            = sprites.TROLL,
     color           = colors.TROLL,
     name            = "Troll",
-    blocks_movement = True,
     ai              = HostileEnemy(),
+    fighter         = Fighter(hp=12.0, defense=0.0, attack=3.0),
 )
 
 # Part-5. Exercise 2: Weighted monster table
@@ -39,4 +42,5 @@ chest = Entity(
     color           = colors.CHEST,
     name            = "Chest",
     blocks_movement = True,
+    render_order    = RenderOrder.ITEM,
 )

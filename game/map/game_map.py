@@ -1,15 +1,16 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from typing import TYPE_CHECKING
 
 import numpy as np
 from tcod.console import Console
 
+from game.entities.entity import Actor
 from game.map import tile_types
 
 if TYPE_CHECKING:
-    from game.entity import Entity
+    from game.entities.entity import Entity
 
 
 class GameMap:
@@ -30,9 +31,23 @@ class GameMap:
         # Part-4. Exercise 4: Fading memory
         self.memory = np.full((width, height), fill_value=0, order="F")
 
+    @property
+    def actors(self) -> Iterator[Actor]:
+        yield from (
+            entity for entity in self.entities
+            if isinstance(entity, Actor) and entity.is_alive
+        )
+
     def in_bounds(self, x: int, y: int) -> bool:
         """True if (x, y) is inside the map."""
         return 0 <= x < self.width and 0 <= y < self.height
+
+    def get_actor_at(self, x: int, y: int) -> Actor | None:
+        for actor in self.actors:
+            if actor.x == x and actor.y == y:
+                return actor
+
+        return None
 
     def render(self, console: Console) -> None:
         console.rgb[0 : self.width, 0 : self.height] = np.select(
@@ -41,10 +56,9 @@ class GameMap:
             default    = tile_types.UNSEEN,
         )
 
-        for entity in self.entities:
-            if self.visible[entity.x, entity.y] or (
-                entity.stays_visible and self.explored[entity.x, entity.y]
-            ):
+        for entity in sorted(self.entities, key=lambda e: e.render_order.value):
+            stays_visible = entity.stays_visible and self.explored[entity.x, entity.y]
+            if self.visible[entity.x, entity.y] or stays_visible:
                 console.print(entity.x, entity.y, entity.char, fg=entity.color)
 
     def get_blocking_entity_at(self, x: int, y: int) -> Entity | None:

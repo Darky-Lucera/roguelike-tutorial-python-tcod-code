@@ -7,8 +7,8 @@ from pathlib import Path
 
 import tcod
 
-from game import entity_factories
 from game.engine import Engine
+from game.entities import factories
 from game.map.map_generator import generate_dungeon
 
 
@@ -37,7 +37,7 @@ def main() -> None:
         tcod.tileset.CHARMAP_CP437,
     )
 
-    player = copy.deepcopy(entity_factories.player)
+    player = copy.deepcopy(factories.player)
 
     game_map = generate_dungeon(
         max_rooms             = max_rooms,

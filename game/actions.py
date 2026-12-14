@@ -3,9 +3,11 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
+from game.entities.entity import Actor
+
 if TYPE_CHECKING:
     from game.engine import Engine
-    from game.entity import Entity
+    from game.entities.entity import Entity
 
 
 class Action(ABC):
@@ -64,7 +66,10 @@ class MeleeAction(ActionWithDirection):
         if not target:
             return
 
-        print(f"{entity.name} attacks {target.name}!")
+        if not isinstance(entity, Actor) or not isinstance(target, Actor):
+            return  # Both attacker and defender must be Actors to fight
+
+        entity.fighter.melee_attack(target)
 
 
 class BumpAction(ActionWithDirection):

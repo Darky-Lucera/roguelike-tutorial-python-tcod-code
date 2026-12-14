@@ -6,21 +6,22 @@ import numpy as np
 import tcod
 
 from game.actions import BumpAction, MovementAction
+from game.entities.components.base_component import BaseComponent
 
 if TYPE_CHECKING:
     from game.engine import Engine
-    from game.entity import Entity
+    from game.entities.entity import Actor
 
 
-class BaseAI:
+class BaseAI(BaseComponent):
 
-    def perform(self, engine: Engine, entity: Entity) -> None:
+    def perform(self, engine: Engine, entity: Actor) -> None:
         raise NotImplementedError()
 
     def get_path_to(
         self,
         engine: Engine,
-        entity: Entity,
+        entity: Actor,
         dest_x: int,
         dest_y: int,
     ) -> list[tuple[int, int]]:
@@ -52,7 +53,7 @@ class HostileEnemy(BaseAI):
         super().__init__()
         self.target_position: tuple[int, int] | None = None
 
-    def perform(self, engine: Engine, entity: Entity) -> None:
+    def perform(self, engine: Engine, entity: Actor) -> None:
         # Part-6. Exercise 1: Monsters that remember
         target = engine.player
 

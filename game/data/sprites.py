@@ -4,6 +4,8 @@ from __future__ import annotations
 PLAYER  = "@"
 ORC     = "o"
 TROLL   = "T"
+
+CORPSE  = "%"
 CHEST   = "$" # Part-5. Exercise 3: Passive blocking entities
 
 # Map sprites
