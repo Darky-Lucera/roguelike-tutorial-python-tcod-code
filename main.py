@@ -46,6 +46,7 @@ def main() -> None:
         map_width     = map_width,
         map_height    = map_height,
         player        = player,
+        seed          = 12345,  # Part-3. Exercise 1: Reproducible dungeons
     )
 
     engine = Engine(

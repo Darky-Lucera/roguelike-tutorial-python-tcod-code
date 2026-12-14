@@ -45,6 +45,34 @@ class RectangularRoom:
             and self.y2 > other.y1
         )
 
+    # Part-3. Exercise 2: Connect to the nearest room
+    def squared_center_distance(self, other_room: RectangularRoom) -> int:
+        dx = self.center[0] - other_room.center[0]
+        dy = self.center[1] - other_room.center[1]
+        return dx * dx + dy * dy
+
+    # Part-3. Exercise 2: Connect to the nearest room
+    def squared_distance(self, other_room: RectangularRoom) -> int:
+        dx = max(
+            other_room.x1 - self.x2,
+            self.x1 - other_room.x2,
+            0,
+        )
+        dy = max(
+            other_room.y1 - self.y2,
+            self.y1 - other_room.y2,
+            0,
+        )
+        return dx * dx + dy * dy
+
+    @property
+    def roughly_center(self) -> tuple[int, int]:
+        # Part-3. Exercise 3: Connect rooms using rough centers
+        return (
+            random.randint(self.x1 + 2, self.x2 - 2),
+            random.randint(self.y1 + 2, self.y2 - 2),
+        )
+
 
 def tunnel_between(
     start: tuple[int, int],
@@ -91,8 +119,12 @@ def generate_dungeon(
     map_width: int,
     map_height: int,
     player: Entity,
+    seed: int,
 ) -> GameMap:
     """Generate a new dungeon map and place the player."""
+    # Part-3. Exercise 1: Reproducible dungeons
+    random.seed(seed)
+
     dungeon = GameMap(map_width, map_height)
 
     rooms: list[RectangularRoom] = []
@@ -119,8 +151,21 @@ def generate_dungeon(
             player.set_position(*new_room.center)
 
         else:
-            # All subsequent rooms: dig a tunnel to the previous room
-            for x, y in tunnel_between(rooms[-1].center, new_room.center):
+            # Part-3. Exercise 2: Connect to the nearest room
+            nearest_room = rooms[0]
+            nearest_distance = new_room.squared_distance(nearest_room)
+
+            for room in rooms[1:]:
+                distance = new_room.squared_distance(room)
+                if distance < nearest_distance:
+                    nearest_room = room
+                    nearest_distance = distance
+
+            # All subsequent rooms: dig a tunnel to another room
+            for x, y in tunnel_between(
+                nearest_room.roughly_center,
+                new_room.roughly_center,
+            ):
                 dungeon.tiles[x, y] = tile_types.floor
 
         rooms.append(new_room)
