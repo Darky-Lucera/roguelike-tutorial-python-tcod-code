@@ -4,7 +4,7 @@ from pathlib import Path
 
 import tcod
 
-from game.actions import EscapeAction, MovementAction
+from game.actions import EscapeAction, MovementAction, WaitAction
 from game.input_handlers import EventHandler
 
 
@@ -12,11 +12,28 @@ def game_loop(
     context: tcod.context.Context,
     console: tcod.console.Console,
     event_handler: EventHandler,
+    screen_width: int,
+    screen_height: int,
     player_x: int,
     player_y: int,
 ) -> None:
+    # Part-1. Exercise 3: Add a wait action
+    turn_count = 0
+
     while True:
         console.clear()
+
+        # Part-1. Exercise 2: Build the walls
+        console.print(x=0, y=1, text="#" * screen_width)
+        console.print(x=0, y=screen_height - 1, text="#" * screen_width)
+
+        for y in range(2, screen_height - 1):
+            console.print(x=0, y=y, text="#")
+            console.print(x=screen_width - 1, y=y, text="#")
+
+        # Part-1. Exercise 3: Add a wait action
+        console.print(x=1, y=0, text=f"Turns: {turn_count}")
+
         console.print(x=player_x, y=player_y, text="@")
         context.present(console)
 
@@ -26,10 +43,21 @@ def game_loop(
             if action is None:
                 continue
 
+            # Part-1. Exercise 3: Add a wait action
+            turn_count += 1
+
             match action:
                 case MovementAction(dx=dx, dy=dy):
-                    player_x += dx
-                    player_y += dy
+                    # Part-1. Exercise 2: Build the walls
+                    dest_x = player_x + dx
+                    dest_y = player_y + dy
+                    if 0 < dest_x < screen_width - 1 and 1 < dest_y < screen_height - 1:
+                        player_x = dest_x
+                        player_y = dest_y
+
+                # Part-1. Exercise 3: Add a wait action
+                case WaitAction():
+                    pass
 
                 case EscapeAction():
                     raise SystemExit()
@@ -74,7 +102,7 @@ def main() -> None:
         sdl_window_flags = tcod.context.SDL_WINDOW_ALLOW_HIGHDPI | tcod.context.SDL_WINDOW_RESIZABLE,
     ) as context:
         console = tcod.console.Console(screen_width, screen_height, order="F")
-        game_loop(context, console, event_handler, player_x, player_y)
+        game_loop(context, console, event_handler, screen_width, screen_height, player_x, player_y)
 
 
 if __name__ == "__main__":
