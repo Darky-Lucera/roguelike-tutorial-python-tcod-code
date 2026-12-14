@@ -18,3 +18,6 @@ WATER   = "~" # Part-2. Exercise 3: Add a new tile type
 # Items
 HEALTH_POTION = "!"
 BACKPACK_SCROLL = "?"  # Part-10. Exercise 2: Backpack growing scroll
+
+CONFUSION_SCROLL = "~"
+LIGHTNING_SCROLL = "~"

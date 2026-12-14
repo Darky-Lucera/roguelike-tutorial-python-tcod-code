@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import tcod
 
+from game import dice
 from game.actions import BumpAction, MovementAction
 from game.data import colors
 from game.entities.components.base_component import ActorComponent
@@ -130,3 +131,35 @@ class CowardEnemy(BaseAI):
 
         if best_move:
             MovementAction(*best_move).perform(engine, entity)
+
+
+class ConfusedEnemy(BaseAI):
+
+    def __init__(
+        self,
+        entity: Actor,
+        previous_ai: BaseAI | None,
+        turns_remaining: int,
+    ) -> None:
+        super().__init__()
+        self.entity = entity
+        self.previous_ai = previous_ai
+        self.turns_remaining = turns_remaining
+
+    def perform(self, engine: Engine, entity: Actor) -> None:
+        if self.turns_remaining <= 0:
+            MessageLog.add_message(
+                f"The {entity.name} is no longer confused."
+            )
+            entity.ai = self.previous_ai
+
+        else:
+            direction_x, direction_y = dice.rng.choice(
+                [
+                    (-1, -1), (0, -1), (1, -1),
+                    (-1,  0),          (1,  0),
+                    (-1,  1), (0,  1), (1,  1),
+                ]
+            )
+            self.turns_remaining -= 1
+            BumpAction(direction_x, direction_y).perform(engine, entity)

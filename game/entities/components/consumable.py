@@ -3,8 +3,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from game import dice
-from game.actions import ItemAction
+from game.actions import (
+    ItemAction,
+    TargetRequest,
+)
 from game.data import colors
+from game.entities.components.ai import ConfusedEnemy
 from game.entities.components.base_component import ItemComponent
 from game.entities.components.inventory import Inventory
 from game.exceptions import Impossible
@@ -23,7 +27,7 @@ class Consumable(ItemComponent):
         if self.auto_activate:
             ItemAction(item=self.entity).perform(engine, consumer)
 
-    def get_action(self, _consumer: Actor, _engine: Engine) -> Action | None:
+    def get_action(self, _consumer: Actor, _engine: Engine) -> Action | TargetRequest | None:
         """Return the action this consumable produces when used."""
         return ItemAction(item=self.entity)
 
@@ -119,4 +123,73 @@ class BackpackConsumable(Consumable):
             f"Your backpack grows by {actual} slots.",
             colors.BACKPACK_SCROLL,
         )
+        self.consume()
+
+
+class LightningDamageConsumable(Consumable):
+
+    def __init__(self, damage: float) -> None:
+        self.damage = damage
+
+    def activate(self, _action: ItemAction, engine: Engine, consumer: Actor) -> None:
+        target = None
+        closest_distance = float("inf")
+
+        for actor in engine.game_map.actors:
+            if actor is not consumer and engine.game_map.visible[actor.x, actor.y]:
+                distance = consumer.distance(actor.x, actor.y)
+                if distance <= closest_distance:
+                    target = actor
+                    closest_distance = distance
+
+        if target:
+            MessageLog.add_message(
+                f"A lightning bolt strikes the {target.name} for {self.damage:.1f} damage!",
+                colors.PLAYER_ATTACK,
+            )
+            target.fighter.take_damage(self.damage)
+            self.consume()
+
+        else:
+            raise Impossible("No enemy in sight to strike.")
+
+
+class ConfusionConsumable(Consumable):
+
+    def __init__(self, number_of_turns: int) -> None:
+        self.number_of_turns = number_of_turns
+
+    def get_action(self, _consumer: Actor, _engine: Engine) -> TargetRequest:
+        return TargetRequest(
+            item   = self.entity,
+            prompt = "Select an enemy.",
+        )
+
+    def activate(self, action: ItemAction, engine: Engine, consumer: Actor) -> None:
+        if action.target_pos is None:
+            raise Impossible("You need to select a target")
+
+        if not engine.game_map.visible[action.target_pos]:
+            raise Impossible("You cannot target an area you cannot see.")
+
+        target = engine.game_map.get_actor_at(*action.target_pos)
+
+        if not target:
+            raise Impossible("You must select an enemy to target.")
+
+        if target is consumer:
+            raise Impossible("You cannot confuse yourself!")
+
+        MessageLog.add_message(
+            f"The eyes of the {target.name} look vacant, as it starts to stumble around!",
+            colors.STATUS_EFFECT_APPLIED,
+        )
+        if isinstance(target.ai, ConfusedEnemy):
+            target.ai.turns_remaining = self.number_of_turns
+        else:
+            target.ai = ConfusedEnemy(
+                entity          = target,
+                previous_ai     = target.ai,
+                turns_remaining = self.number_of_turns,
+            )
         self.consume()

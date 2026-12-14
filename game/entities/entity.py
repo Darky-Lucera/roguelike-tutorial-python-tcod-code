@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import math
 from typing import TYPE_CHECKING
 
 from game.data import colors, sprites
@@ -74,6 +75,9 @@ class Entity:
     def move(self, dx: int, dy: int) -> None:
         self.x += dx
         self.y += dy
+
+    def distance(self, x: int, y: int) -> float:
+        return math.hypot(self.x - x, self.y - y)
 
 
 class Actor(Entity):

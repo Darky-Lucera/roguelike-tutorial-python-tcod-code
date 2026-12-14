@@ -103,9 +103,10 @@ class BumpAction(ActionWithDirection):
 
 class ItemAction(Action):
 
-    def __init__(self, item: Item) -> None:
+    def __init__(self, item: Item, target_pos: tuple[int, int] | None = None) -> None:
         super().__init__()
         self.item = item
+        self.target_pos = target_pos
 
     def perform(self, engine: Engine, entity: Entity) -> None:
         assert isinstance(entity, Actor)
@@ -142,3 +143,11 @@ class DropItem(ItemAction):
             raise Impossible("You don't have that.")
 
         MessageLog.add_message(f"You dropped the {self.item.name}.")
+
+
+class TargetRequest:
+    """Asks the player to pick a target before an item can be used."""
+
+    def __init__(self, item: Item, prompt: str) -> None:
+        self.item   = item
+        self.prompt = prompt
