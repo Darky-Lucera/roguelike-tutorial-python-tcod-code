@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from game.data import colors, sprites
+from game.data import colors, keys, sprites
 from game.entities.components.ai import HostileEnemy
 from game.entities.components.consumable import (
+    BackpackConsumable,  # Part-10. Exercise 2: Backpack growing scroll
     HealingConsumable,
     TreasureConsumable,
 )
@@ -16,7 +17,8 @@ player = Actor(
     name            = "Player",
     ai              = None,  # player is controlled by the keyboard
     fighter         = Fighter(hp=30.0, defense=2.0, attack=6.0),
-    inventory       = Inventory(capacity=8),
+    # Part-10. Exercise 2: Backpack growing scroll
+    inventory       = Inventory(capacity=8, max_capacity=16),
 )
 
 orc = Actor(
@@ -25,7 +27,8 @@ orc = Actor(
     name            = "Orc",
     ai              = HostileEnemy(),
     fighter         = Fighter(hp=18.0, defense=1.0, attack=4.0),
-    inventory       = Inventory(capacity=0),
+    # Part-10. Exercise 2: Backpack growing scroll
+    inventory       = Inventory(capacity=0, max_capacity=0),
 )
 
 troll = Actor(
@@ -35,7 +38,8 @@ troll = Actor(
     ai              = HostileEnemy(),
     # Part-7. Exercise 3: Flee behavior
     fighter         = Fighter(hp=12.0, defense=0.0, attack=3.0, flee_threshold=0.6),
-    inventory       = Inventory(capacity=0),
+    # Part-10. Exercise 2: Backpack growing scroll
+    inventory       = Inventory(capacity=0, max_capacity=0),
 )
 
 # Part-5. Exercise 2: Weighted monster table
@@ -50,6 +54,8 @@ health_potion = Item(
     color      = colors.HEALTH_POTION,
     name       = "Health Potion",
     consumable = HealingConsumable(fraction=0.5),
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.HEALTH_POTION,         # Part-10. Exercise 4: Item hotkey constants and key_label
 )
 
 chest = Item(
@@ -63,9 +69,22 @@ chest = Item(
         trap_chance = 0.1,
         trap_damage = 5.0,
     ),
+    # Part-10. Exercise 3: Persistent item keys
+    key        = None,
+)
+
+# Part-10. Exercise 2: Backpack growing scroll
+backpack_scroll = Item(
+    char       = sprites.BACKPACK_SCROLL,
+    color      = colors.BACKPACK_SCROLL,
+    name       = "Backpack Growing Scroll",
+    consumable = BackpackConsumable(amount=4),
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.BACKPACK_SCROLL,       # Part-10. Exercise 4: Item hotkey constants and key_label
 )
 
 item_chances = [
     (health_potion, 40),
     (chest,         60),
+    (backpack_scroll, 20),  # Part-10. Exercise 2: Backpack growing scroll
 ]

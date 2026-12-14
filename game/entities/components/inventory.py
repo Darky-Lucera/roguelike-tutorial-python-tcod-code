@@ -11,8 +11,14 @@ if TYPE_CHECKING:
 
 class Inventory(ActorComponent):
 
-    def __init__(self, capacity: int) -> None:
+    def __init__(
+        self,
+        capacity: int,
+        # Part-10. Exercise 2: Backpack growing scroll
+        max_capacity: int,
+    ) -> None:
         self.capacity: int     = capacity
+        self.max_capacity: int = max_capacity  # Part-10. Exercise 2: Backpack growing scroll
         self.items: list[Item] = []
         self.gold: int         = 0
 

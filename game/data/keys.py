@@ -2,6 +2,16 @@ from __future__ import annotations
 
 import tcod.event
 
+# Part-10. Exercise 4: Item hotkey constants and key_label
+_SPECIAL_KEY_NAMES = {
+    tcod.event.KeySym.ESCAPE: "Esc",
+}
+
+def key_label(sym: tcod.event.KeySym) -> str:
+    v    = int(sym)
+    name = _SPECIAL_KEY_NAMES.get(sym) or (chr(v).upper() if 32 <= v <= 126 else sym.name)
+    return f"[ {name} ]"
+
 MOVE_KEYS = {
     # Arrow keys
     tcod.event.KeySym.UP:       ( 0, -1),
@@ -36,3 +46,7 @@ LOG_SCROLL_DOWN = tcod.event.KeySym.PAGEDOWN
 KEY_PICKUP      = tcod.event.KeySym.G
 KEY_INVENTORY   = tcod.event.KeySym.I
 KEY_DROP        = tcod.event.KeySym.D
+
+# Part-10. Exercise 4: Item hotkey constants and key_label
+HEALTH_POTION   = tcod.event.KeySym.H
+BACKPACK_SCROLL = tcod.event.KeySym.B

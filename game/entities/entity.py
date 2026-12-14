@@ -8,6 +8,8 @@ from game.data.colors import Color
 from game.entities.render_order import RenderOrder
 
 if TYPE_CHECKING:
+    import tcod.event
+
     from game.entities.components.ai import BaseAI
     from game.entities.components.consumable import Consumable
     from game.entities.components.fighter import Fighter
@@ -124,6 +126,8 @@ class Item(Entity):
         color: Color = colors.DEFAULT_FG,
         name: str    = "<unnamed>",
         consumable: Consumable,
+        # Part-10. Exercise 3: Persistent item keys
+        key: tcod.event.KeySym | None,
     ) -> None:
         super().__init__(
             x               = x,
@@ -136,3 +140,6 @@ class Item(Entity):
         )
         self.consumable = consumable
         self.consumable.entity = self
+
+        # Part-10. Exercise 3: Persistent item keys
+        self.key = key
