@@ -9,6 +9,7 @@ import tcod.map
 from tcod.console import Console
 from tcod.context import Context
 
+from game.actions import Action
 from game.entity import Entity
 from game.input_handlers import EventHandler
 from game.map.game_map import GameMap
@@ -68,17 +69,25 @@ class Engine:
             action = self.event_handler.dispatch(event)
             if action is None:
                 continue
+            self.take_turn(action)
 
-            # Part-1. Exercise 3: Add a wait action
-            self.turn_count += 1
+    def take_turn(self, action: Action) -> None:
+        # Part-1. Exercise 3: Add a wait action
+        self.turn_count += 1
 
-            action.perform(self, self.player)
+        action.perform(self, self.player)
+        self.handle_enemy_turns()
 
-            # Part-4. Exercise 4: Fading memory
-            if self.fading_memory:
-                self.update_memory()
+        # Part-4. Exercise 4: Fading memory
+        if self.fading_memory:
+            self.update_memory()
 
-            self.update_fov()  # recompute after every action
+        self.update_fov()  # recompute after every action
+
+    def handle_enemy_turns(self) -> None:
+        for entity in list(self.game_map.entities):
+            if entity.ai:
+                entity.ai.perform(self, entity)
 
     def render(self, console: Console, context: Context) -> None:
         console.clear()

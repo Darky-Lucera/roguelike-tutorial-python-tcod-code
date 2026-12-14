@@ -7,6 +7,7 @@ from game.data import colors, sprites
 from game.data.colors import Color
 
 if TYPE_CHECKING:
+    from game.components.ai import BaseAI
     from game.map.game_map import GameMap
 
 
@@ -22,6 +23,7 @@ class Entity:
         name: str             = "<unnamed>",    # Part-2. Exercise 1: Add names to entities
         stays_visible: bool   = False,          # Part-4. Exercise 3: Remember a discovered marker
         blocks_movement: bool = False,
+        ai: BaseAI | None     = None,
     ) -> None:
         self.x               = x
         self.y               = y
@@ -30,6 +32,7 @@ class Entity:
         self.name            = name             # Part-2. Exercise 1: Add names to entities
         self.stays_visible   = stays_visible    # Part-4. Exercise 3: Remember a discovered marker
         self.blocks_movement = blocks_movement
+        self.ai              = ai
 
     def spawn(self, game_map: GameMap, x: int, y: int) -> Entity:
         """Create a deep copy of this entity and place it on the map."""
