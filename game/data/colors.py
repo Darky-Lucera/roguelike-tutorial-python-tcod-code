@@ -33,6 +33,9 @@ ORC                 = Color( 63, 127,  63)
 TROLL               = Color(  0, 127,   0)
 
 CORPSE              = Color(191,   0,   0)
+
+# Item colors
+HEALTH_POTION       = Color(127,   0, 255)
 CHEST               = Color(180, 128,  40)  # Part-5. Exercise 3: Passive blocking entities
 
 # Map colors: unseen
@@ -64,6 +67,7 @@ PLAYER_DEATH        = Color(255,  48,  48)
 ENEMY_DEATH         = Color(255, 160,  48)
 BLOCKED             = Color(160, 168, 184)
 ENEMY_FLEE          = Color(192, 224, 112)
+HEALTH_RECOVERED    = Color(  0, 255,   0)
 
 # UI colors
 HUD_BG              = Color( 15,  15,  63)
@@ -71,6 +75,7 @@ WELCOME_TEXT        = Color( 32, 160, 255)
 BAR_TEXT            = WHITE
 HP_BAR_FILLED       = Color(  0,  96,   0)
 HP_BAR_EMPTY        = Color( 64,  16,  16)
+GOLD                = Color(255, 215,   0)
 
 # Game over screen colors
 GAME_OVER_FRAME     = Color(255,  72,  72)

@@ -121,6 +121,11 @@ class Engine:
             total_width   = 20,
         )
 
+        hud.render_gold(
+            console = console,
+            gold    = self.player.inventory.gold,
+        )
+
         hud.render_names_at_mouse_location(
             console        = console,
             x              = 21,

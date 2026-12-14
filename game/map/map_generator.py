@@ -96,14 +96,17 @@ def place_entities(
     rng: random.Random,
     room: RectangularRoom,
     dungeon: GameMap,
-    min_monsters: int,  # Part-5. Exercise 1: Minimum monsters per room
+    min_monsters: int,
     max_monsters: int,
+    min_items: int,
+    max_items: int,
 ) -> None:
-    # Part-5. Exercise 1: Minimum monsters per room
     number_of_monsters = rng.randint(min_monsters, max_monsters)
+    number_of_items    = rng.randint(min_items, max_items)
 
     # Part-5. Exercise 2: Weighted monster table
     monster_templates, monster_weights = zip(*factories.monster_chances)
+    item_templates, item_weights       = zip(*factories.item_chances)
 
     for _ in range(number_of_monsters):
         x = rng.randint(room.x1 + 1, room.x2 - 1)
@@ -116,6 +119,17 @@ def place_entities(
                 k       = 1,
             )
             monsters[0].spawn(dungeon, x, y)
+
+    for _ in range(number_of_items):
+        x = rng.randint(room.x1 + 1, room.x2 - 1)
+        y = rng.randint(room.y1 + 1, room.y2 - 1)
+        if not any(entity.x == x and entity.y == y for entity in dungeon.entities):
+            items = rng.choices(
+                item_templates,
+                weights = item_weights,
+                k       = 1,
+            )
+            items[0].spawn(dungeon, x, y)
 
 
 def open_diagonal_gaps(dungeon: GameMap) -> None:
@@ -142,15 +156,17 @@ def generate_dungeon(
     room_max_size: int,
     map_width: int,
     map_height: int,
-    min_monsters_per_room: int,  # Part-5. Exercise 1: Minimum monsters per room
+    min_monsters_per_room: int,
     max_monsters_per_room: int,
+    min_items_per_room: int,
+    max_items_per_room: int,
     player: Entity,
     seed: int,
 ) -> GameMap:
     """Generate a new dungeon map and place the player."""
     rng = random.Random(seed)
 
-    dungeon = GameMap(map_width, map_height, entities=[player])
+    dungeon = GameMap(map_width, map_height)
 
     rooms: list[RectangularRoom] = []
 
@@ -173,7 +189,7 @@ def generate_dungeon(
 
         if not rooms:
             # First room: place the player here
-            player.set_position(*new_room.center)
+            player.place(*new_room.center, dungeon)
 
         else:
             # Part-3. Exercise 2: Connect to the nearest room
@@ -194,16 +210,14 @@ def generate_dungeon(
             ):
                 dungeon.tiles[x, y] = tile_types.floor
 
-            if len(rooms) == 1:
-                # Part-5. Exercise 3: Passive blocking entities
-                factories.chest.spawn(dungeon, *new_room.center)
-
             place_entities(
                 rng,
                 new_room,
                 dungeon,
-                min_monsters_per_room,  # Part-5. Exercise 1: Minimum monsters per room
+                min_monsters_per_room,
                 max_monsters_per_room,
+                min_items_per_room,
+                max_items_per_room,
             )
 
         rooms.append(new_room)

@@ -78,6 +78,19 @@ def render_bar(
     )
 
 
+def render_gold(
+    console: Console,
+    gold: int,
+    y: int = HUD_Y,
+) -> None:
+    console.print(
+        x    = 0,
+        y    = y,
+        text = f"$ {gold}",
+        fg   = colors.GOLD,
+    )
+
+
 def display_name(entity: Entity) -> str:
     if isinstance(entity, Actor) and not entity.is_alive:
         return f"remains of {entity.name}"

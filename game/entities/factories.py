@@ -2,9 +2,13 @@ from __future__ import annotations
 
 from game.data import colors, sprites
 from game.entities.components.ai import HostileEnemy
+from game.entities.components.consumable import (
+    HealingConsumable,
+    TreasureConsumable,
+)
 from game.entities.components.fighter import Fighter
-from game.entities.entity import Actor, Entity
-from game.entities.render_order import RenderOrder
+from game.entities.components.inventory import Inventory
+from game.entities.entity import Actor, Item
 
 player = Actor(
     char            = sprites.PLAYER,
@@ -12,6 +16,7 @@ player = Actor(
     name            = "Player",
     ai              = None,  # player is controlled by the keyboard
     fighter         = Fighter(hp=30.0, defense=2.0, attack=6.0),
+    inventory       = Inventory(capacity=8),
 )
 
 orc = Actor(
@@ -20,6 +25,7 @@ orc = Actor(
     name            = "Orc",
     ai              = HostileEnemy(),
     fighter         = Fighter(hp=18.0, defense=1.0, attack=4.0),
+    inventory       = Inventory(capacity=0),
 )
 
 troll = Actor(
@@ -29,6 +35,7 @@ troll = Actor(
     ai              = HostileEnemy(),
     # Part-7. Exercise 3: Flee behavior
     fighter         = Fighter(hp=12.0, defense=0.0, attack=3.0, flee_threshold=0.6),
+    inventory       = Inventory(capacity=0),
 )
 
 # Part-5. Exercise 2: Weighted monster table
@@ -37,11 +44,22 @@ monster_chances = [
     (troll, 75),
 ]
 
-# Part-5. Exercise 3: Passive blocking entities
-chest = Entity(
-    char            = sprites.CHEST,
-    color           = colors.CHEST,
-    name            = "Chest",
-    blocks_movement = True,
-    render_order    = RenderOrder.ITEM,
+# Items
+health_potion = Item(
+    char       = sprites.HEALTH_POTION,
+    color      = colors.HEALTH_POTION,
+    name       = "Health Potion",
+    consumable = HealingConsumable(fraction=0.5),
 )
+
+chest = Item(
+    char       = sprites.CHEST,
+    color      = colors.CHEST,
+    name       = "Chest",
+    consumable = TreasureConsumable(value=10),
+)
+
+item_chances = [
+    (health_potion, 40),
+    (chest,         60),
+]

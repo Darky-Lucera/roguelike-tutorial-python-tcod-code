@@ -9,15 +9,19 @@ from game.entities.render_order import RenderOrder
 
 if TYPE_CHECKING:
     from game.entities.components.ai import BaseAI
+    from game.entities.components.consumable import Consumable
     from game.entities.components.fighter import Fighter
+    from game.entities.components.inventory import Inventory
     from game.map.game_map import GameMap
 
 
 class Entity:
     """A generic object: player, enemy, item, etc."""
+    owner: GameMap | Inventory | None
 
     def __init__(
         self,
+        owner: GameMap | None     = None,
         x: int                    = 0,
         y: int                    = 0,
         char: str                 = sprites.UNKNOWN,
@@ -26,8 +30,8 @@ class Entity:
         stays_visible: bool       = False,          # Part-4. Exercise 3: Remember a discovered marker
         blocks_movement: bool     = False,
         render_order: RenderOrder = RenderOrder.UNKNOWN,
-        ai: BaseAI | None         = None,
     ) -> None:
+        self.owner           = owner
         self.x               = x
         self.y               = y
         self.char            = char
@@ -36,16 +40,30 @@ class Entity:
         self.stays_visible   = stays_visible    # Part-4. Exercise 3: Remember a discovered marker
         self.blocks_movement = blocks_movement
         self.render_order    = render_order
-        self.ai              = ai
+        if owner is not None:
+            owner.entities.append(self)
 
     def spawn(self, game_map: GameMap, x: int, y: int) -> Entity:
         """Create a deep copy of this entity and place it on the map."""
         clone = copy.deepcopy(self)
-        clone.x = x
-        clone.y = y
+        clone.x     = x
+        clone.y     = y
+        clone.owner = game_map
         game_map.entities.append(clone)
 
         return clone
+
+    def place(self, x: int, y: int, game_map: GameMap | None = None) -> None:
+        from game.map.game_map import GameMap
+
+        self.x = x
+        self.y = y
+        if game_map is not None:
+            if isinstance(self.owner, GameMap):
+                self.owner.entities.remove(self)
+
+            self.owner = game_map
+            game_map.entities.append(self)
 
     def set_position(self, x: int, y: int) -> None:
         self.x = x
@@ -69,6 +87,7 @@ class Actor(Entity):
         name: str         = "<unnamed>",
         ai: BaseAI | None = None,
         fighter: Fighter,
+        inventory: Inventory,
     ) -> None:
         super().__init__(
             x               = x,
@@ -78,14 +97,42 @@ class Actor(Entity):
             name            = name,
             blocks_movement = True,
             render_order    = RenderOrder.ACTOR,
-            ai              = ai,
         )
         self.fighter = fighter
         self.fighter.entity = self
 
-        if self.ai:
+        self.inventory = inventory
+        self.inventory.entity = self
+
+        self.ai = ai
+        if self.ai is not None:
             self.ai.entity = self
 
     @property
     def is_alive(self) -> bool:
         return self.fighter.hp > 0
+
+
+class Item(Entity):
+
+    def __init__(
+        self,
+        *,
+        x: int       = 0,
+        y: int       = 0,
+        char: str    = sprites.UNKNOWN,
+        color: Color = colors.DEFAULT_FG,
+        name: str    = "<unnamed>",
+        consumable: Consumable,
+    ) -> None:
+        super().__init__(
+            x               = x,
+            y               = y,
+            char            = char,
+            color           = color,
+            name            = name,
+            blocks_movement = False,
+            render_order    = RenderOrder.ITEM,
+        )
+        self.consumable = consumable
+        self.consumable.entity = self
