@@ -6,6 +6,7 @@ from game import dice
 from game.data import colors, sprites
 from game.entities.components.base_component import BaseComponent
 from game.entities.render_order import RenderOrder
+from game.message_log import MessageLog
 
 if TYPE_CHECKING:
     from game.entities.entity import Actor
@@ -43,18 +44,36 @@ class Fighter(BaseComponent):
             self.die()
 
     def die(self) -> None:
-        # Differentiate the message: the player gets a second-person line, enemies the third-person one
-        if self.entity.ai:
-            death_message = f"The {self.entity.name} is dead!"
-        else:
+        if self.entity.ai is None:
             death_message = "You died!"
-        print(death_message)
+            death_message_color = colors.PLAYER_DEATH
+
+        else:
+            death_message = f"The {self.entity.name} is dead!"
+            death_message_color = colors.ENEMY_DEATH
+
+        MessageLog.add_message(death_message, death_message_color)
 
         self.entity.char            = sprites.CORPSE
         self.entity.color           = colors.CORPSE
         self.entity.blocks_movement = False
         self.entity.ai              = None
         self.entity.render_order    = RenderOrder.CORPSE
+
+    def heal(self, amount: float) -> float:
+        if self.hp == self.max_hp:
+            return 0.0
+
+        new_hp_value = self._hp + amount
+        new_hp_value = min(new_hp_value, self.max_hp)
+
+        recovered = new_hp_value - self._hp
+        self.hp = new_hp_value
+
+        return recovered
+
+    def take_damage(self, amount: float) -> None:
+        self.hp -= amount
 
     # Part-7. Exercise 3: Flee behavior
     def should_flee(self) -> bool:
@@ -72,9 +91,10 @@ class Fighter(BaseComponent):
             critical_hit = False
 
         attack_msg = f"{self.entity.name.capitalize()} attacks {target.name}"
+        attack_color = colors.PLAYER_ATTACK if self.entity.ai is None else colors.ENEMY_ATTACK
 
         if critical_hit:
-            print("critical hit!")
+            MessageLog.add_message("Critical hit!", attack_color)
 
-        print(f"{attack_msg} for {damage:.1f} hit points.")
-        target.fighter.hp -= damage
+        MessageLog.add_message(f"{attack_msg} for {damage:.1f} hit points.", attack_color)
+        target.fighter.take_damage(damage)

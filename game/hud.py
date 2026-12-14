@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+import math
+from typing import TYPE_CHECKING
+
+from game.data import colors
+from game.entities.entity import Actor
+
+if TYPE_CHECKING:
+    from tcod.console import Console
+
+    from game.entities.entity import Entity
+    from game.map.game_map import GameMap
+
+HUD_HEIGHT = 6
+HUD_Y      = 50 - HUD_HEIGHT  # the first row of the panel; the screen has 50 rows
+
+
+def render_panel(
+    console: Console,
+    y: int      = HUD_Y,
+    height: int = HUD_HEIGHT,
+) -> None:
+    console.draw_rect(
+        x      = 0,
+        y      = y,
+        width  = console.width,
+        height = height,
+        ch     = ord(' '),
+        bg     = colors.HUD_BG,
+    )
+
+
+def render_bar(
+    console: Console,
+    current_value: float,
+    maximum_value: float,
+    total_width: int,
+    y: int = HUD_Y + 1,
+) -> None:
+    bar_width = math.ceil(float(current_value) / maximum_value * total_width)
+
+    console.draw_rect(
+        x      = 0,
+        y      = y,
+        width  = total_width,
+        height = 1,
+        ch     = ord(' '),
+        bg     = colors.HP_BAR_EMPTY,
+    )
+
+    if bar_width > 0:
+        console.draw_rect(
+            x      = 0,
+            y      = y,
+            width  = bar_width,
+            height = 1,
+            ch     = ord(' '),
+            bg     = colors.HP_BAR_FILLED,
+        )
+
+    console.print(
+        x    = 1,
+        y    = y,
+        text = f"HP: {math.ceil(current_value)}/{math.ceil(maximum_value)}",
+        fg   = colors.BAR_TEXT,
+    )
+
+
+def display_name(entity: Entity) -> str:
+    if isinstance(entity, Actor) and not entity.is_alive:
+        return f"remains of {entity.name}"
+    return entity.name
+
+
+def render_names_at_mouse_location(
+    console: Console,
+    x: int,
+    y: int,
+    mouse_location: tuple[int, int],
+    game_map: GameMap,
+) -> None:
+    mouse_x, mouse_y = mouse_location
+
+    if game_map.in_bounds(mouse_x, mouse_y) and game_map.visible[mouse_x, mouse_y]:
+        names = ", ".join(
+            display_name(entity)
+            for entity in game_map.entities
+            if entity.x == mouse_x and entity.y == mouse_y
+        )
+        console.print(x=x, y=y, text=names)

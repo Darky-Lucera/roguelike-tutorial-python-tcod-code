@@ -24,6 +24,8 @@ class Color(NamedTuple):
 
 # Generic colors
 DEFAULT_FG          = Color(255, 255, 255)
+WHITE               = Color(255, 255, 255)
+BLACK               = Color(  0,   0,   0)
 
 # Entity colors
 PLAYER              = Color(255, 255, 255)
@@ -54,3 +56,25 @@ WATER_FG_OUT_OF_FOV = Color( 64, 255, 255)
 WATER_BG_OUT_OF_FOV = Color(  0,   0, 180)
 WATER_FG_IN_FOV     = Color(180, 255, 255)
 WATER_BG_IN_FOV     = Color( 20,  90, 220)
+
+# Combat message colors
+PLAYER_ATTACK       = Color(224, 224, 224)
+ENEMY_ATTACK        = Color(255, 192, 192)
+PLAYER_DEATH        = Color(255,  48,  48)
+ENEMY_DEATH         = Color(255, 160,  48)
+BLOCKED             = Color(160, 168, 184)
+ENEMY_FLEE          = Color(192, 224, 112)
+
+# UI colors
+HUD_BG              = Color( 15,  15,  63)
+WELCOME_TEXT        = Color( 32, 160, 255)
+BAR_TEXT            = WHITE
+HP_BAR_FILLED       = Color(  0,  96,   0)
+HP_BAR_EMPTY        = Color( 64,  16,  16)
+
+# Game over screen colors
+GAME_OVER_FRAME     = Color(255,  72,  72)
+GAME_OVER_PANEL_BG  = Color( 38,   5,   8)
+GAME_OVER_TITLE     = Color(255, 192, 160)
+GAME_OVER_TEXT      = Color(255, 232, 224)
+GAME_OVER_DIM       = Color(216, 144, 144)

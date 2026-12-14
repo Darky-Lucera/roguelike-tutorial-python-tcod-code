@@ -3,7 +3,9 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
+from game.data import colors
 from game.entities.entity import Actor
+from game.message_log import MessageLog
 
 if TYPE_CHECKING:
     from game.engine import Engine
@@ -69,7 +71,7 @@ class MeleeAction(ActionWithDirection):
         # Part-7. Exercise 1: Feedback for non-combat blockers
         if not isinstance(target, Actor):
             if entity is engine.player:
-                print(f"The {target.name} blocks your way.")
+                MessageLog.add_message(f"The {target.name} blocks your way.", colors.BLOCKED)
             return
 
         # Both attacker and defender must be Actors to fight
