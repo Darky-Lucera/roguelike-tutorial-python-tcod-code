@@ -12,6 +12,7 @@ from game.actions import (
 )
 from game.data import colors, keys
 from game.data.colors import Color
+from game.message_log import MessageLog
 
 if TYPE_CHECKING:
     from game.engine import Engine
@@ -91,6 +92,15 @@ class MainGameState(GameState):
 
     def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
         key = event.sym
+
+        # Part-8. Exercise 2: Scroll the message panel
+        if key == keys.LOG_SCROLL_UP:
+            MessageLog.scroll_up()
+            return None
+
+        if key == keys.LOG_SCROLL_DOWN:
+            MessageLog.scroll_down()
+            return None
 
         if key in keys.MOVE_KEYS:
             dx, dy = keys.MOVE_KEYS[key]
