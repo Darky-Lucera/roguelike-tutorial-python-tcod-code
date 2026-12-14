@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Iterator
 from typing import TYPE_CHECKING
 
 import numpy as np
+import tcod
 from tcod.console import Console
 
 from game.entities.entity import Actor, Item
@@ -52,6 +54,110 @@ class GameMap:
     def in_bounds(self, x: int, y: int) -> bool:
         """True if (x, y) is inside the map."""
         return 0 <= x < self.width and 0 <= y < self.height
+
+    def is_transparent(self, x: int, y: int) -> bool:
+        if not self.in_bounds(x, y):
+            return False
+
+        return bool(self.tiles["transparent"][x, y])
+
+    def is_opaque(self, x: int, y: int) -> bool:
+        return not self.is_transparent(x, y)
+
+    def is_walkable(self, x: int, y: int) -> bool:
+        if not self.in_bounds(x, y):
+            return False
+
+        return bool(self.tiles["walkable"][x, y])
+
+    def is_blocking(self, x: int, y: int) -> bool:
+        return not self.is_walkable(x, y)
+
+    def has_line_of_sight(self, origin_x: int, origin_y: int, target_x: int, target_y: int) -> bool:
+        if not self.in_bounds(origin_x, origin_y) or not self.in_bounds(target_x, target_y):
+            return False
+
+        if self.is_opaque(origin_x, origin_y):
+            return False
+
+        if self.is_opaque(target_x, target_y):
+            return False
+
+        path = tcod.los.bresenham((origin_x, origin_y), (target_x, target_y))
+        for x, y in path[1:-1]:
+            if self.is_opaque(x, y):
+                return False
+
+        return True
+
+    def get_aoe_tiles_in_radius(self, center_x: int, center_y: int, radius: float) -> np.ndarray:
+        area = np.zeros((self.width, self.height), dtype=bool, order="F")
+
+        if not self.in_bounds(center_x, center_y):
+            return area
+
+        if radius < 0:
+            return area
+
+        if self.is_blocking(center_x, center_y):
+            return area
+
+        min_x = max(0,           math.floor(center_x - radius))
+        max_x = min(self.width,  math.ceil( center_x + radius) + 1)
+        min_y = max(0,           math.floor(center_y - radius))
+        max_y = min(self.height, math.ceil( center_y + radius) + 1)
+
+        radius_sqr = radius * radius + radius
+        for y in range(min_y, max_y):
+            dy = y - center_y
+            dy_sqr = dy * dy
+            for x in range(min_x, max_x):
+                dx = x - center_x
+                if dx * dx + dy_sqr > radius_sqr:
+                    continue
+
+                if self.has_line_of_sight(center_x, center_y, x, y):
+                    area[x, y] = True
+
+        return area
+
+    def get_aoe_weights_in_radius(self, center_x: int, center_y: int, radius: float) -> np.ndarray:
+        weights = np.zeros((self.width, self.height), dtype=np.float32, order="F")
+
+        if not self.in_bounds(center_x, center_y):
+            return weights
+
+        if radius < 0:
+            return weights
+
+        if self.is_blocking(center_x, center_y):
+            return weights
+
+        min_x = max(0,           math.floor(center_x - radius - 1.0))
+        max_x = min(self.width,  math.ceil( center_x + radius + 1.0) + 1)
+        min_y = max(0,           math.floor(center_y - radius - 1.0))
+        max_y = min(self.height, math.ceil( center_y + radius + 1.0) + 1)
+
+        for y in range(min_y, max_y):
+            dy = y - center_y
+            for x in range(min_x, max_x):
+                dx = x - center_x
+                dist = math.hypot(dx, dy)
+
+                if dist > radius + 1.0:
+                    continue
+
+                if not self.has_line_of_sight(center_x, center_y, x, y):
+                    continue
+
+                if dist <= radius:
+                    alpha = 1.0
+                else:
+                    alpha = max(0.0, 1.0 - (dist - radius))
+
+                weights[x, y] = alpha
+
+        return weights
 
     def get_items_at(self, x: int, y: int) -> list[Item]:
         return [

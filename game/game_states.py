@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
 import tcod
 
 from game.actions import (
     Action,
+    AreaTargetRequest,
     BumpAction,
     DropItem,
     EscapeAction,
@@ -116,7 +118,15 @@ class GameState:
             return request
 
         MessageLog.add_message(request.prompt, colors.NEEDS_TARGET)
-        self.engine.game_state = SingleRangedAttackState(self.engine, request.item)
+        if isinstance(request, AreaTargetRequest):
+            self.engine.game_state = AreaRangedAttackState(
+                self.engine,
+                item   = request.item,
+                radius = request.radius,
+                color  = request.color,
+            )
+        else:
+            self.engine.game_state = SingleRangedAttackState(self.engine, request.item)
         return None
 
     def event_keydown(self, _event: tcod.event.KeyDown) -> Action | None:
@@ -517,3 +527,38 @@ class SingleRangedAttackState(SelectIndexState):
 
     def on_index_selected(self, x: int, y: int) -> Action | None:
         return ItemAction(self.item, target_pos=(x, y))
+
+
+class AreaRangedAttackState(SelectIndexState):
+    """Shows an Area of Effect (AoE) radius and asks the player to confirm."""
+
+    def __init__(self, engine: Engine, item: Item, radius: int, color: Color) -> None:
+        super().__init__(engine)
+        self.item   = item
+        self.radius = radius
+        self.color  = color
+
+    def on_index_selected(self, x: int, y: int) -> Action | None:
+        return ItemAction(self.item, target_pos=(x, y))
+
+    def on_render(self, console: tcod.console.Console) -> None:
+        super().on_render(console)
+
+        x, y = self.engine.mouse_location
+        game_map = self.engine.game_map
+        if not game_map.in_bounds(x, y) or not game_map.visible[x, y]:
+            return
+
+        weights = game_map.get_aoe_weights_in_radius(x, y, self.radius)
+        width  = game_map.width
+        height = game_map.height
+        min_x = max(0,      math.floor(x - self.radius - 1.0))
+        max_x = min(width,  math.ceil( x + self.radius + 1.0) + 1)
+        min_y = max(0,      math.floor(y - self.radius - 1.0))
+        max_y = min(height, math.ceil( y + self.radius + 1.0) + 1)
+
+        for grid_y in range(min_y, max_y):
+            for grid_x in range(min_x, max_x):
+                alpha = weights[grid_x, grid_y]
+                if alpha > 0:
+                    console.bg[grid_x, grid_y] = self.color.scale(alpha)

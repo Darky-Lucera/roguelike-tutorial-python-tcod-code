@@ -10,6 +10,7 @@ from game.exceptions import Impossible
 from game.message_log import MessageLog
 
 if TYPE_CHECKING:
+    from game.data.colors import Color
     from game.engine import Engine
     from game.entities.entity import Entity
 
@@ -151,3 +152,12 @@ class TargetRequest:
     def __init__(self, item: Item, prompt: str) -> None:
         self.item   = item
         self.prompt = prompt
+
+
+class AreaTargetRequest(TargetRequest):
+    """Asks the player to pick the center of an area before an item can be used."""
+
+    def __init__(self, item: Item, prompt: str, radius: int, color: Color) -> None:
+        super().__init__(item, prompt)
+        self.radius = radius
+        self.color  = color

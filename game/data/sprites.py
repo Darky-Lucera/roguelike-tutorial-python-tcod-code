@@ -20,6 +20,7 @@ HEALTH_POTION = "!"
 BACKPACK_SCROLL = "?"  # Part-10. Exercise 2: Backpack growing scroll
 
 CONFUSION_SCROLL = "~"
+FIREBALL_SCROLL  = "~"
 LIGHTNING_SCROLL = "~"
 MAPPING_SCROLL   = "~"  # Part-11. Exercise 1: Scroll of mapping
 DRAIN_SCROLL     = "~"  # Part-11. Exercise 2: Drain scroll

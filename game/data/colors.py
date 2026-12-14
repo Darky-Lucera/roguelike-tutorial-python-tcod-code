@@ -40,6 +40,7 @@ BACKPACK_SCROLL     = Color(255, 224, 160)  # Part-10. Exercise 2: Backpack grow
 CHEST               = Color(180, 128,  40)  # Part-5. Exercise 3: Passive blocking entities
 
 CONFUSION_SCROLL    = Color(207,  63, 255)
+FIREBALL_SCROLL     = Color(255,   0,   0)
 LIGHTNING_SCROLL    = Color(255, 255,   0)
 MAPPING_SCROLL      = Color(127, 191, 255)  # Part-11. Exercise 1: Scroll of mapping
 DRAIN_SCROLL        = Color(127, 255,  63)  # Part-11. Exercise 2: Drain scroll
@@ -88,6 +89,7 @@ INVALID             = Color(255, 255,   0)
 # Targeting colors
 NEEDS_TARGET          = Color(63, 255, 255)
 STATUS_EFFECT_APPLIED = Color(63, 255, 63)
+FIREBALL_AOE          = Color(255, 0, 0)
 
 # Inventory overlay colors
 INVENTORY_MENU_TITLE = Color(255, 245, 160)
