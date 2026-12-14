@@ -5,8 +5,11 @@ from game.entities.components.ai import HostileEnemy
 from game.entities.components.consumable import (
     BackpackConsumable,  # Part-10. Exercise 2: Backpack growing scroll
     ConfusionConsumable,
+    DrainConsumable,  # Part-11. Exercise 2: Drain scroll
     HealingConsumable,
     LightningDamageConsumable,
+    MappingConsumable,  # Part-11. Exercise 1: Scroll of mapping
+    TeleportConsumable,  # Part-11. Exercise 3: Teleport scroll
     TreasureConsumable,
 )
 from game.entities.components.fighter import Fighter
@@ -104,10 +107,43 @@ lightning_scroll = Item(
 )
 
 
+# Part-11. Exercise 1: Scroll of mapping
+mapping_scroll = Item(
+    char       = sprites.MAPPING_SCROLL,
+    color      = colors.MAPPING_SCROLL,
+    name       = "Mapping Scroll",
+    consumable = MappingConsumable(),
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.MAPPING_SCROLL,       # Part-10. Exercise 4: Item hotkey constants and key_label
+)
+
+# Part-11. Exercise 2: Drain scroll
+drain_scroll = Item(
+    char       = sprites.DRAIN_SCROLL,
+    color      = colors.DRAIN_SCROLL,
+    name       = "Drain Scroll",
+    consumable = DrainConsumable(damage=20.0),
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.DRAIN_SCROLL,         # Part-10. Exercise 4: Item hotkey constants and key_label
+)
+
+# Part-11. Exercise 3: Teleport scroll
+teleport_scroll = Item(
+    char       = sprites.TELEPORT_SCROLL,
+    color      = colors.TELEPORT_SCROLL,
+    name       = "Teleport Scroll",
+    consumable = TeleportConsumable(),
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.TELEPORT_SCROLL,      # Part-10. Exercise 4: Item hotkey constants and key_label
+)
+
 item_chances = [
     (health_potion,    40),
     (chest,            60),
     (backpack_scroll,  20),  # Part-10. Exercise 2: Backpack growing scroll
     (confusion_scroll, 15),
     (lightning_scroll, 15),
+    (mapping_scroll,   15),  # Part-11. Exercise 1: Scroll of mapping
+    (drain_scroll,     15),  # Part-11. Exercise 2: Drain scroll
+    (teleport_scroll,  15),  # Part-11. Exercise 3: Teleport scroll
 ]

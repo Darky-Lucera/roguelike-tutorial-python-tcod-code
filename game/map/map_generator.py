@@ -26,6 +26,12 @@ class RectangularRoom:
             (self.y1 + self.y2) // 2,
         )
 
+    # Part-11. Exercise 1: Scroll of mapping
+    @property
+    def outer(self) -> tuple[slice, slice]:
+        """The room's bounding box including surrounding walls as numpy slices."""
+        return slice(self.x1, self.x2 + 1), slice(self.y1, self.y2 + 1)
+
     @property
     def inner(self) -> tuple[slice, slice]:
         """The interior of the room as numpy slices."""
@@ -146,8 +152,10 @@ def open_diagonal_gaps(dungeon: GameMap) -> None:
             # Dig only in the right column: the loop will not check the left one again
             if top_left and bottom_right and not top_right and not bottom_left:
                 dungeon.tiles[x + 1, y] = tile_types.floor
+                dungeon.mapped_tiles[x:x+3, y-1:y+2] = True  # Part-11. Exercise 1: Scroll of mapping
             elif top_right and bottom_left and not top_left and not bottom_right:
                 dungeon.tiles[x + 1, y + 1] = tile_types.floor
+                dungeon.mapped_tiles[x:x+3, y:y+3] = True  # Part-11. Exercise 1: Scroll of mapping
 
 
 def generate_dungeon(
@@ -186,6 +194,7 @@ def generate_dungeon(
 
         # Dig out the interior
         dungeon.tiles[new_room.inner] = tile_types.floor
+        dungeon.mapped_tiles[new_room.outer] = True  # Part-11. Exercise 1: Scroll of mapping
 
         if not rooms:
             # First room: place the player here
@@ -209,6 +218,7 @@ def generate_dungeon(
                 new_room.roughly_center(rng),
             ):
                 dungeon.tiles[x, y] = tile_types.floor
+                dungeon.mapped_tiles[x-1:x+2, y-1:y+2] = True  # Part-11. Exercise 1: Scroll of mapping
 
             place_entities(
                 rng,

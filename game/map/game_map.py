@@ -31,6 +31,10 @@ class GameMap:
         # Part-4. Exercise 4: Fading memory
         self.memory = np.full((width, height), fill_value=0, order="F")
 
+        # Part-11. Exercise 1: Scroll of mapping
+        self.mapped_tiles = np.full((width, height), fill_value=False, order="F")
+        self.revealed     = np.full((width, height), fill_value=False, order="F")
+
     @property
     def actors(self) -> Iterator[Actor]:
         yield from (

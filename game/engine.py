@@ -63,7 +63,8 @@ class Engine:
         else:
             # Part-4. Exercise 4: Fading memory
             self.game_map.memory[self.game_map.visible] = self.memory_duration
-            self.game_map.explored[:] = self.game_map.memory > 0
+            # Part-11. Exercise 1: Scroll of mapping
+            self.game_map.explored[:] = (self.game_map.memory > 0) | self.game_map.revealed
 
     def update_memory(self) -> None:
         # Part-4. Exercise 4: Fading memory
