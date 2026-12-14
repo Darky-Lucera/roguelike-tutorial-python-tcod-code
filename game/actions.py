@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 from game.data import colors
-from game.entities.entity import Actor
+from game.entities.entity import Actor, Item
 from game.message_log import MessageLog
 
 if TYPE_CHECKING:
@@ -57,6 +57,10 @@ class MovementAction(ActionWithDirection):
 
         entity.move(self.dx, self.dy)
 
+        if isinstance(entity, Actor):
+            for item in engine.game_map.get_items_at(entity.x, entity.y):
+                item.consumable.on_contact(engine=engine, consumer=entity)
+
 
 class MeleeAction(ActionWithDirection):
 
@@ -93,3 +97,14 @@ class BumpAction(ActionWithDirection):
 
         else:
             MovementAction(self.dx, self.dy).perform(engine, entity)
+
+
+class ItemAction(Action):
+
+    def __init__(self, item: Item) -> None:
+        super().__init__()
+        self.item = item
+
+    def perform(self, engine: Engine, entity: Entity) -> None:
+        assert isinstance(entity, Actor)
+        self.item.consumable.activate(self, engine, entity)

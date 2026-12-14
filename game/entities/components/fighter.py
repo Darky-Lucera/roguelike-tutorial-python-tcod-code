@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from game import dice
 from game.data import colors, sprites
-from game.entities.components.base_component import BaseComponent
+from game.entities.components.base_component import ActorComponent
 from game.entities.render_order import RenderOrder
 from game.message_log import MessageLog
 
@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from game.entities.entity import Actor
 
 
-class Fighter(BaseComponent):
+class Fighter(ActorComponent):
 
     def __init__(
         self,

@@ -7,7 +7,7 @@ import tcod
 
 from game.actions import BumpAction, MovementAction
 from game.data import colors
-from game.entities.components.base_component import BaseComponent
+from game.entities.components.base_component import ActorComponent
 from game.message_log import MessageLog
 
 if TYPE_CHECKING:
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from game.entities.entity import Actor
 
 
-class BaseAI(BaseComponent):
+class BaseAI(ActorComponent):
 
     def perform(self, engine: Engine, entity: Actor) -> None:
         raise NotImplementedError()

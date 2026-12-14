@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 from tcod.console import Console
 
-from game.entities.entity import Actor
+from game.entities.entity import Actor, Item
 from game.map import tile_types
 
 if TYPE_CHECKING:
@@ -38,9 +38,22 @@ class GameMap:
             if isinstance(entity, Actor) and entity.is_alive
         )
 
+    @property
+    def items(self) -> Iterator[Item]:
+        yield from (
+            entity for entity in self.entities
+            if isinstance(entity, Item)
+        )
+
     def in_bounds(self, x: int, y: int) -> bool:
         """True if (x, y) is inside the map."""
         return 0 <= x < self.width and 0 <= y < self.height
+
+    def get_items_at(self, x: int, y: int) -> list[Item]:
+        return [
+            entity for entity in self.entities
+            if isinstance(entity, Item) and entity.x == x and entity.y == y
+        ]
 
     def get_actor_at(self, x: int, y: int) -> Actor | None:
         for actor in self.actors:

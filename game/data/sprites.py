@@ -14,3 +14,6 @@ UNSEEN  = " "
 FLOOR   = " "
 WALL    = "#"
 WATER   = "~" # Part-2. Exercise 3: Add a new tile type
+
+# Items
+HEALTH_POTION = "!"
