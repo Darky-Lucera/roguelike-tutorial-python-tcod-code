@@ -61,6 +61,14 @@ class HostileEnemy(BaseAI):
             # In sight: remember where the player is, then engage
             self.target_position = (target.x, target.y)
 
+            # Part-7. Exercise 3: Flee behavior
+            if entity.fighter.should_flee():
+                entity.ai = CowardEnemy()
+                entity.ai.entity = entity
+                print(f"The {entity.name} flees!")
+                entity.ai.perform(engine, entity)
+                return
+
             dx = target.x - entity.x
             dy = target.y - entity.y
             distance = max(abs(dx), abs(dy))
@@ -82,3 +90,41 @@ class HostileEnemy(BaseAI):
                 dx = dest_x - entity.x,
                 dy = dest_y - entity.y,
             ).perform(engine, entity)
+
+
+# Part-7. Exercise 3: Flee behavior
+class CowardEnemy(BaseAI):
+
+    def perform(self, engine: Engine, entity: Actor) -> None:
+        if not engine.game_map.visible[entity.x, entity.y]:
+            return  # Out of player FOV; cannot act.
+
+        target = engine.player
+        current_distance = max(abs(target.x - entity.x), abs(target.y - entity.y))
+        best_move: tuple[int, int] | None = None
+        best_distance = current_distance
+
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                if dx == 0 and dy == 0:
+                    continue
+
+                dest_x = entity.x + dx
+                dest_y = entity.y + dy
+
+                if not engine.game_map.in_bounds(dest_x, dest_y):
+                    continue
+
+                if not engine.game_map.tiles["walkable"][dest_x, dest_y]:
+                    continue
+
+                if engine.game_map.get_blocking_entity_at(dest_x, dest_y):
+                    continue
+
+                distance = max(abs(target.x - dest_x), abs(target.y - dest_y))
+                if distance > best_distance:
+                    best_move = (dx, dy)
+                    best_distance = distance
+
+        if best_move:
+            MovementAction(*best_move).perform(engine, entity)

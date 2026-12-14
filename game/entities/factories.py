@@ -27,7 +27,8 @@ troll = Actor(
     color           = colors.TROLL,
     name            = "Troll",
     ai              = HostileEnemy(),
-    fighter         = Fighter(hp=12.0, defense=0.0, attack=3.0),
+    # Part-7. Exercise 3: Flee behavior
+    fighter         = Fighter(hp=12.0, defense=0.0, attack=3.0, flee_threshold=0.6),
 )
 
 # Part-5. Exercise 2: Weighted monster table

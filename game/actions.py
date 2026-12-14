@@ -66,8 +66,15 @@ class MeleeAction(ActionWithDirection):
         if not target:
             return
 
-        if not isinstance(entity, Actor) or not isinstance(target, Actor):
-            return  # Both attacker and defender must be Actors to fight
+        # Part-7. Exercise 1: Feedback for non-combat blockers
+        if not isinstance(target, Actor):
+            if entity is engine.player:
+                print(f"The {target.name} blocks your way.")
+            return
+
+        # Both attacker and defender must be Actors to fight
+        if not isinstance(entity, Actor):
+            return
 
         entity.fighter.melee_attack(target)
 

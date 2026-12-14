@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from game import dice
 from game.data import colors, sprites
 from game.entities.components.base_component import BaseComponent
 from game.entities.render_order import RenderOrder
@@ -12,11 +13,24 @@ if TYPE_CHECKING:
 
 class Fighter(BaseComponent):
 
-    def __init__(self, hp: float, defense: float, attack: float) -> None:
-        self.max_hp       = float(hp)
-        self._hp: float   = float(hp)
-        self.defense      = float(defense)
-        self.attack       = float(attack)
+    def __init__(
+        self,
+        hp: float,
+        defense: float,
+        attack: float,
+        # Part-7. Exercise 2: Combat effect: critical hits
+        critical_chance: float     = 0.1,
+        critical_multiplier: float = 2.0,
+        # Part-7. Exercise 3: Flee behavior
+        flee_threshold: float      = 0.0,
+    ) -> None:
+        self.max_hp              = float(hp)
+        self._hp: float          = float(hp)
+        self.defense             = float(defense)
+        self.attack              = float(attack)
+        self.critical_chance     = float(critical_chance)
+        self.critical_multiplier = float(critical_multiplier)
+        self.flee_threshold      = float(flee_threshold)
 
     @property
     def hp(self) -> float:
@@ -42,9 +56,25 @@ class Fighter(BaseComponent):
         self.entity.ai              = None
         self.entity.render_order    = RenderOrder.CORPSE
 
+    # Part-7. Exercise 3: Flee behavior
+    def should_flee(self) -> bool:
+        return self.flee_threshold > 0.0 and self.hp / self.max_hp < self.flee_threshold
+
     def melee_attack(self, target: Actor) -> None:
-        damage = (self.attack * self.attack) / (self.attack + target.fighter.defense)
+        base_damage = (self.attack * self.attack) / (self.attack + target.fighter.defense)
+
+        # Part-7. Exercise 2: Combat effect: critical hits
+        if dice.rng.random() < self.critical_chance:
+            damage = base_damage * self.critical_multiplier
+            critical_hit = True
+        else:
+            damage = base_damage
+            critical_hit = False
+
         attack_msg = f"{self.entity.name.capitalize()} attacks {target.name}"
+
+        if critical_hit:
+            print("critical hit!")
 
         print(f"{attack_msg} for {damage:.1f} hit points.")
         target.fighter.hp -= damage
