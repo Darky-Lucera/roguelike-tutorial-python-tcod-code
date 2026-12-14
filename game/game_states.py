@@ -322,7 +322,10 @@ class GameOverState(GameState):
 
         title   = f" {self.TITLE} "
         message = "The dungeon claims another adventurer"
-        hint    = "Press ESC to quit"
+        # Part-13. Exercise 1: Return to main menu on death
+        hint_key  = key_label(keys.KEY_QUIT_GAME)
+        hint_text = "Return to menu"
+        hint      = f"{hint_key} {hint_text}"
         width   = max(len(title) + 4, len(message) + 6, len(hint) + 6)
         height  = 6
         x = (console.width  - width)  // 2
@@ -349,18 +352,30 @@ class GameOverState(GameState):
             alignment = tcod.constants.CENTER,
         )
 
-        # Draw the quit hint at the bottom of the panel
+        # Part-13. Exercise 1: Return to main menu on death
+        # Draw the hint for returning to the main menu
+        hint_x = (console.width - len(hint)) // 2
+        hint_y = y + height - 2
+        # Draw the key that returns to the main menu
         console.print(
-            x         = console.width // 2,
-            y         = y + height - 2,
-            text      = hint,
-            fg        = colors.GAME_OVER_DIM,
-            alignment = tcod.constants.CENTER,
+            x    = hint_x,
+            y    = hint_y,
+            text = hint_key,
+            fg   = colors.BLACK,
+            bg   = colors.GAME_OVER_ACCENT,
         )
 
-    def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
+        # Draw the description for the return-to-menu action
+        console.print(
+            x    = hint_x + len(hint_key) + 1,
+            y    = hint_y,
+            text = hint_text,
+            fg   = colors.GAME_OVER_DIM,
+        )
+
+    def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
         if event.sym == keys.KEY_QUIT_GAME:
-            return EscapeAction()
+            return MainMenuState()  # Part-13. Exercise 1: Return to main menu on death
 
         return None
 

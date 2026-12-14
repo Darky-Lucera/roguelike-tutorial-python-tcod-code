@@ -113,6 +113,7 @@ GAME_OVER_PANEL_BG  = Color( 38,   5,   8)
 GAME_OVER_TITLE     = Color(255, 192, 160)
 GAME_OVER_TEXT      = Color(255, 232, 224)
 GAME_OVER_DIM       = Color(216, 144, 144)
+GAME_OVER_ACCENT    = Color(160,  32,  32)  # Part-13. Exercise 1: Return to main menu on death
 
 # Part-8. Exercise 1: Colored HP bar
 HP_BAR_HEALTHY_FILLED  = Color( 32, 160,  64)
