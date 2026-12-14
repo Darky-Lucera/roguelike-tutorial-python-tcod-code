@@ -8,8 +8,8 @@ from tcod.console import Console
 from tcod.context import Context
 
 from game.entity import Entity
-from game.game_map import GameMap
 from game.input_handlers import EventHandler
+from game.map.game_map import GameMap
 
 
 class Engine:
