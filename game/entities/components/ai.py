@@ -6,7 +6,9 @@ import numpy as np
 import tcod
 
 from game.actions import BumpAction, MovementAction
+from game.data import colors
 from game.entities.components.base_component import BaseComponent
+from game.message_log import MessageLog
 
 if TYPE_CHECKING:
     from game.engine import Engine
@@ -65,7 +67,7 @@ class HostileEnemy(BaseAI):
             if entity.fighter.should_flee():
                 entity.ai = CowardEnemy()
                 entity.ai.entity = entity
-                print(f"The {entity.name} flees!")
+                MessageLog.add_message(f"The {entity.name} flees!", colors.ENEMY_FLEE)
                 entity.ai.perform(engine, entity)
                 return
 

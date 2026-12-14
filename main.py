@@ -8,9 +8,11 @@ from pathlib import Path
 import tcod
 
 from game import dice
+from game.data import colors
 from game.engine import Engine
 from game.entities import factories
 from game.map.map_generator import generate_dungeon
+from game.message_log import MessageLog
 
 
 def main() -> None:
@@ -63,6 +65,11 @@ def main() -> None:
         # Part-4. Exercise 4: Fading memory
         fading_memory   = False,
         memory_duration = 10,
+    )
+
+    MessageLog.add_message(
+        "Hello and welcome, adventurer, to yet another dungeon!",
+        colors.WELCOME_TEXT,
     )
 
     title   = "Roguelike Tutorial"

@@ -9,10 +9,12 @@ import tcod.map
 from tcod.console import Console
 from tcod.context import Context
 
+from game import hud
 from game.actions import Action
 from game.entities.entity import Actor
-from game.input_handlers import EventHandler, GameOverEventHandler
+from game.game_states import GameOverState, GameState, MainGameState
 from game.map.game_map import GameMap
+from game.message_log import MessageLog
 
 
 class Engine:
@@ -31,7 +33,9 @@ class Engine:
     ) -> None:
         self.game_map = game_map
         self.player = player
-        self.event_handler = EventHandler()
+
+        self.mouse_location: tuple[int, int] = (0, 0)
+        self.game_state: GameState = MainGameState(self)
 
         # Part-4. Exercise 1: Variable torch radius
         self.fov_radius = fov_radius
@@ -66,7 +70,7 @@ class Engine:
 
     def handle_events(self, events: Iterable[Any]) -> None:
         for event in events:
-            action = self.event_handler.dispatch(event)
+            action = self.game_state.handle_events(event)
             if action is None:
                 continue
             self.take_turn(action)
@@ -76,7 +80,9 @@ class Engine:
         self.turn_count += 1
 
         action.perform(self, self.player)
-        self.handle_enemy_turns()
+
+        if self.player.is_alive:
+            self.handle_enemy_turns()
 
         # Part-4. Exercise 4: Fading memory
         if self.fading_memory:
@@ -85,7 +91,7 @@ class Engine:
         self.update_fov()  # recompute after every action
 
         if not self.player.is_alive:
-            self.event_handler = GameOverEventHandler()
+            self.game_state = GameOverState(self)
 
     def handle_enemy_turns(self) -> None:
         for actor in list(self.game_map.actors):
@@ -95,16 +101,42 @@ class Engine:
             if not self.player.is_alive:
                 break
 
-    def render(self, console: Console, context: Context) -> None:
-        console.clear()
+    def render(self, console: Console) -> None:
         self.game_map.render(console)
 
-        # Part-1. Exercise 3: Add a wait action
-        console.print(x=0, y=44, text=f"Turns: {self.turn_count}")
+        hud.render_panel(console=console)
 
-        context.present(console)
+        MessageLog.render(
+            console = console,
+            x       = 21,
+            y       = hud.HUD_Y + 1,
+            width   = 40,
+            height  = hud.HUD_HEIGHT - 1,
+        )
+
+        hud.render_bar(
+            console       = console,
+            current_value = self.player.fighter.hp,
+            maximum_value = self.player.fighter.max_hp,
+            total_width   = 20,
+        )
+
+        hud.render_names_at_mouse_location(
+            console        = console,
+            x              = 21,
+            y              = hud.HUD_Y,
+            mouse_location = self.mouse_location,
+            game_map       = self.game_map,
+        )
+
+        # Part-1. Exercise 3: Add a wait action
+        console.print(x=0, y=console.height - 1, text=f"Turns: {self.turn_count}")
 
     def run(self, context: Context, console: Console) -> None:
         while True:
-            self.render(console=console, context=context)
-            self.handle_events(tcod.event.wait())
+            console.clear()
+            self.game_state.on_render(console=console)
+            context.present(console)
+            for event in tcod.event.wait():
+                event = context.convert_event(event)
+                self.handle_events([event])
