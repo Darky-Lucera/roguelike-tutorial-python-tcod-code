@@ -43,3 +43,10 @@ wall = new_tile(
     transparent = False,
     out_of_fov  = (ord("#"), (80, 80, 120), (0, 0, 70)),
 )
+
+# Part-2. Exercise 3: Add a new tile type
+water = new_tile(
+    walkable    = False,
+    transparent = True,
+    out_of_fov  = (ord("~"), (64, 255, 255), (0, 0, 180)),
+)

@@ -10,11 +10,17 @@ class Entity:
         y: int,
         char: str,
         color: tuple[int, int, int],
+
+        # Part-2. Exercise 1: Add names to entities
+        name: str,
     ) -> None:
         self.x = x
         self.y = y
         self.char = char
         self.color = color
+
+        # Part-2. Exercise 1: Add names to entities
+        self.name = name
 
     def set_position(self, x: int, y: int) -> None:
         self.x = x
