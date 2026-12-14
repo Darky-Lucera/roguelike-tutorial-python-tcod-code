@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
-from game.data import colors, config
+from game.data import colors, config, keys
 from game.entities.entity import Actor
 
 if TYPE_CHECKING:
@@ -122,3 +122,13 @@ def render_names_at_mouse_location(
 
         names = ", ".join(names_at)
         console.print(x=x, y=y, text=names)
+
+
+def render_help_hint(console: Console) -> None:
+    hint = f"{keys.HELP.label} Help"
+    console.print(
+        x    = console.width - len(hint),
+        y    = console.height - 1,
+        text = hint,
+        fg   = colors.HELP_HINT,
+    )
