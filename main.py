@@ -1,16 +1,20 @@
 from __future__ import annotations
 
+import os
+import random
 from pathlib import Path
 
 import tcod
 
 from game.engine import Engine
 from game.entity import Entity
-from game.input_handlers import EventHandler
 from game.map.map_generator import generate_dungeon
 
 
 def main() -> None:
+    seed = int(os.environ.get("GAME_SEED", random.getrandbits(64)))
+    print(f"Game seed: {seed}")
+
     screen_width  = 80
     screen_height = 50
 
@@ -29,8 +33,6 @@ def main() -> None:
         tcod.tileset.CHARMAP_CP437,
     )
 
-    event_handler = EventHandler()
-
     player = Entity(
         x     = 0,
         y     = 0,
@@ -46,15 +48,10 @@ def main() -> None:
         map_width     = map_width,
         map_height    = map_height,
         player        = player,
-        seed          = 12345,  # Part-3. Exercise 1: Reproducible dungeons
+        seed          = seed,
     )
 
-    engine = Engine(
-        entities      = [player],
-        event_handler = event_handler,
-        game_map      = game_map,
-        player        = player,
-    )
+    engine = Engine(game_map=game_map, player=player)
 
     title   = "Roguelike Tutorial"
     version = "0.1.0"
