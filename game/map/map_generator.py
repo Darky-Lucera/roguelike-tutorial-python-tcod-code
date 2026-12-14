@@ -5,8 +5,8 @@ from collections.abc import Iterator
 
 import tcod
 
-from game import entity_factories
-from game.entity import Entity
+from game.entities import factories
+from game.entities.entity import Entity
 from game.map import tile_types
 from game.map.game_map import GameMap
 
@@ -103,7 +103,7 @@ def place_entities(
     number_of_monsters = rng.randint(min_monsters, max_monsters)
 
     # Part-5. Exercise 2: Weighted monster table
-    monster_templates, monster_weights = zip(*entity_factories.monster_chances)
+    monster_templates, monster_weights = zip(*factories.monster_chances)
 
     for _ in range(number_of_monsters):
         x = rng.randint(room.x1 + 1, room.x2 - 1)
@@ -196,7 +196,7 @@ def generate_dungeon(
 
             if len(rooms) == 1:
                 # Part-5. Exercise 3: Passive blocking entities
-                entity_factories.chest.spawn(dungeon, *new_room.center)
+                factories.chest.spawn(dungeon, *new_room.center)
 
             place_entities(
                 rng,

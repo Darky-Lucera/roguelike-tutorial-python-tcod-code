@@ -41,3 +41,13 @@ class EventHandler:
             return EscapeAction()
 
         return None
+
+
+class GameOverEventHandler(EventHandler):
+    """Handles input after the player has died."""
+
+    def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
+        if event.sym == keys.KEY_QUIT_GAME:
+            return EscapeAction()
+
+        return None  # All other keys are ignored

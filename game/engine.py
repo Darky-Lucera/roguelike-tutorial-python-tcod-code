@@ -10,8 +10,8 @@ from tcod.console import Console
 from tcod.context import Context
 
 from game.actions import Action
-from game.entity import Entity
-from game.input_handlers import EventHandler
+from game.entities.entity import Actor
+from game.input_handlers import EventHandler, GameOverEventHandler
 from game.map.game_map import GameMap
 
 
@@ -20,7 +20,7 @@ class Engine:
     def __init__(
         self,
         game_map: GameMap,
-        player: Entity,
+        player: Actor,
 
         # Part-4. Exercise 1: Variable torch radius
         fov_radius: int = 8,
@@ -84,10 +84,16 @@ class Engine:
 
         self.update_fov()  # recompute after every action
 
+        if not self.player.is_alive:
+            self.event_handler = GameOverEventHandler()
+
     def handle_enemy_turns(self) -> None:
-        for entity in list(self.game_map.entities):
-            if entity.ai:
-                entity.ai.perform(self, entity)
+        for actor in list(self.game_map.actors):
+            if actor.ai:
+                actor.ai.perform(self, actor)
+
+            if not self.player.is_alive:
+                break
 
     def render(self, console: Console, context: Context) -> None:
         console.clear()
