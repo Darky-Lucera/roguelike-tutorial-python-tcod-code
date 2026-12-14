@@ -16,10 +16,29 @@ from game.map.game_map import GameMap
 
 class Engine:
 
-    def __init__(self, game_map: GameMap, player: Entity) -> None:
+    def __init__(
+        self,
+        game_map: GameMap,
+        player: Entity,
+
+        # Part-4. Exercise 1: Variable torch radius
+        fov_radius: int = 8,
+
+        # Part-4. Exercise 4: Fading memory
+        fading_memory: bool  = False,
+        memory_duration: int = 10,
+    ) -> None:
         self.game_map = game_map
         self.player = player
         self.event_handler = EventHandler()
+
+        # Part-4. Exercise 1: Variable torch radius
+        self.fov_radius = fov_radius
+
+        # Part-4. Exercise 4: Fading memory
+        self.fading_memory   = fading_memory
+        self.memory_duration = memory_duration
+
         self.update_fov()  # compute FOV for the starting position
 
         # Part-1. Exercise 3: Add a wait action
@@ -29,11 +48,20 @@ class Engine:
         self.game_map.visible[:] = tcod.map.compute_fov(
             self.game_map.tiles["transparent"],
             (self.player.x, self.player.y),
-            radius    = 8,
+            radius    = self.fov_radius,    # Part-4. Exercise 1: Variable torch radius
             algorithm = tcod.constants.FOV_SHADOW,
         )
-        # Any tile now visible is permanently remembered
-        self.game_map.explored |= self.game_map.visible
+        if not self.fading_memory:
+            # Any tile now visible is permanently remembered
+            self.game_map.explored |= self.game_map.visible
+        else:
+            # Part-4. Exercise 4: Fading memory
+            self.game_map.memory[self.game_map.visible] = self.memory_duration
+            self.game_map.explored[:] = self.game_map.memory > 0
+
+    def update_memory(self) -> None:
+        # Part-4. Exercise 4: Fading memory
+        self.game_map.memory[self.game_map.memory > 0] -= 1
 
     def handle_events(self, events: Iterable[Any]) -> None:
         for event in events:
@@ -45,6 +73,11 @@ class Engine:
             self.turn_count += 1
 
             action.perform(self, self.player)
+
+            # Part-4. Exercise 4: Fading memory
+            if self.fading_memory:
+                self.update_memory()
+
             self.update_fov()  # recompute after every action
 
     def render(self, console: Console, context: Context) -> None:

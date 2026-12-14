@@ -2,15 +2,12 @@ from __future__ import annotations
 
 import random
 from collections.abc import Iterator
-from typing import TYPE_CHECKING
 
 import tcod
 
+from game.entity import Entity
 from game.map import tile_types
 from game.map.game_map import GameMap
-
-if TYPE_CHECKING:
-    from game.entity import Entity
 
 
 class RectangularRoom:
@@ -150,6 +147,31 @@ def generate_dungeon(
             player.set_position(*new_room.center)
 
         else:
+            if len(rooms) == 1:
+                # Part-4. Exercise 2: Add a debug marker entity
+                debug_x, debug_y = new_room.center
+                dungeon.entities.append(
+                    Entity(
+                        x     = debug_x,
+                        y     = debug_y,
+                        char  = "N",
+                        color = (255, 255, 0),
+                        name  = "Debug marker",
+                    )
+                )
+
+                # Part-4. Exercise 3: Remember a discovered marker
+                dungeon.entities.append(
+                    Entity(
+                        x             = debug_x + 1,
+                        y             = debug_y,
+                        char          = "P",
+                        color         = (255, 0, 255),
+                        name          = "Persistent marker",
+                        stays_visible = True,
+                    )
+                )
+
             # Part-3. Exercise 2: Connect to the nearest room
             nearest_room = rooms[0]
             nearest_distance = new_room.squared_distance(nearest_room)
