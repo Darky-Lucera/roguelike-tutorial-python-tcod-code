@@ -5,6 +5,7 @@ from collections.abc import Iterator
 
 import tcod
 
+from game import entity_factories
 from game.entity import Entity
 from game.map import tile_types
 from game.map.game_map import GameMap
@@ -91,6 +92,26 @@ def tunnel_between(
         yield x, y
 
 
+def place_entities(
+    rng: random.Random,
+    room: RectangularRoom,
+    dungeon: GameMap,
+    max_monsters: int,
+) -> None:
+    number_of_monsters = rng.randint(0, max_monsters)
+
+    for _ in range(number_of_monsters):
+        x = rng.randint(room.x1 + 1, room.x2 - 1)
+        y = rng.randint(room.y1 + 1, room.y2 - 1)
+
+        if not any(entity.x == x and entity.y == y for entity in dungeon.entities):
+            if rng.random() < 0.8:  # 80% chance of troll
+                entity_factories.troll.spawn(dungeon, x, y)
+
+            else:
+                entity_factories.orc.spawn(dungeon, x, y)
+
+
 def open_diagonal_gaps(dungeon: GameMap) -> None:
     """Dig one wall wherever two floor tiles touch only at a corner."""
     walkable = dungeon.tiles["walkable"]
@@ -115,6 +136,7 @@ def generate_dungeon(
     room_max_size: int,
     map_width: int,
     map_height: int,
+    max_monsters_per_room: int,
     player: Entity,
     seed: int,
 ) -> GameMap:
@@ -147,31 +169,6 @@ def generate_dungeon(
             player.set_position(*new_room.center)
 
         else:
-            if len(rooms) == 1:
-                # Part-4. Exercise 2: Add a debug marker entity
-                debug_x, debug_y = new_room.center
-                dungeon.entities.append(
-                    Entity(
-                        x     = debug_x,
-                        y     = debug_y,
-                        char  = "N",
-                        color = (255, 255, 0),
-                        name  = "Debug marker",
-                    )
-                )
-
-                # Part-4. Exercise 3: Remember a discovered marker
-                dungeon.entities.append(
-                    Entity(
-                        x             = debug_x + 1,
-                        y             = debug_y,
-                        char          = "P",
-                        color         = (255, 0, 255),
-                        name          = "Persistent marker",
-                        stays_visible = True,
-                    )
-                )
-
             # Part-3. Exercise 2: Connect to the nearest room
             nearest_room = rooms[0]
             nearest_distance = new_room.squared_distance(nearest_room)
@@ -189,6 +186,8 @@ def generate_dungeon(
                 new_room.roughly_center(rng),
             ):
                 dungeon.tiles[x, y] = tile_types.floor
+
+            place_entities(rng, new_room, dungeon, max_monsters_per_room)
 
         rooms.append(new_room)
         if len(rooms) >= max_rooms:
