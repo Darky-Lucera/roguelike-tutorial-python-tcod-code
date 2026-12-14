@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import tcod.event
 
-from game.actions import Action, EscapeAction, MovementAction
+from game.actions import Action, EscapeAction, MovementAction, WaitAction
 
 
 class EventHandler:
@@ -36,6 +36,23 @@ class EventHandler:
 
             case tcod.event.KeySym.RIGHT | tcod.event.KeySym.KP_6 | tcod.event.KeySym.L:
                 return MovementAction(dx=1, dy=0)
+
+            # Part-1. Exercise 1: Add diagonal movement
+            case tcod.event.KeySym.KP_7 | tcod.event.KeySym.Y:
+                return MovementAction(dx=-1, dy=-1)
+
+            case tcod.event.KeySym.KP_9 | tcod.event.KeySym.U:
+                return MovementAction(dx=1, dy=-1)
+
+            case tcod.event.KeySym.KP_1 | tcod.event.KeySym.B:
+                return MovementAction(dx=-1, dy=1)
+
+            case tcod.event.KeySym.KP_3 | tcod.event.KeySym.N:
+                return MovementAction(dx=1, dy=1)
+
+            # Part-1. Exercise 3: Add a wait action
+            case tcod.event.KeySym.PERIOD | tcod.event.KeySym.KP_5:
+                return WaitAction()
 
             case tcod.event.KeySym.ESCAPE:
                 return EscapeAction()
