@@ -7,6 +7,7 @@ from pathlib import Path
 
 import tcod
 
+from game import dice
 from game.engine import Engine
 from game.entities import factories
 from game.map.map_generator import generate_dungeon
@@ -16,6 +17,7 @@ def main() -> None:
     seed = int(os.environ.get("GAME_SEED", random.getrandbits(64)))
     # seed = 12345  # Write here the game seed to reproduce a map
     print(f"Game seed: {seed}")
+    dice.rng.seed(f"{seed}:dice")  # Part-7. Exercise 2: Combat effect: critical hits
 
     screen_width  = 80
     screen_height = 50
