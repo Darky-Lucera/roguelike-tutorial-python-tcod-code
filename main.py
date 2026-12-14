@@ -51,7 +51,17 @@ def main() -> None:
         seed          = seed,
     )
 
-    engine = Engine(game_map=game_map, player=player)
+    engine = Engine(
+        game_map = game_map,
+        player   = player,
+
+        # Part-4. Exercise 1: Variable torch radius
+        fov_radius = 10,
+
+        # Part-4. Exercise 4: Fading memory
+        fading_memory   = True,
+        memory_duration = 10,
+    )
 
     title   = "Roguelike Tutorial"
     version = "0.1.0"

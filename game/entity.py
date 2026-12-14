@@ -13,6 +13,9 @@ class Entity:
 
         # Part-2. Exercise 1: Add names to entities
         name: str,
+
+        # Part-4. Exercise 3: Remember a discovered marker
+        stays_visible: bool = False,
     ) -> None:
         self.x = x
         self.y = y
@@ -21,6 +24,9 @@ class Entity:
 
         # Part-2. Exercise 1: Add names to entities
         self.name = name
+
+        # Part-4. Exercise 3: Remember a discovered marker
+        self.stays_visible = stays_visible
 
     def set_position(self, x: int, y: int) -> None:
         self.x = x

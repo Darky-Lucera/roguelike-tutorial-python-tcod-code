@@ -27,6 +27,9 @@ class GameMap:
         self.visible = np.full((width, height), fill_value=False, order="F")
         self.explored = np.full((width, height), fill_value=False, order="F")
 
+        # Part-4. Exercise 4: Fading memory
+        self.memory = np.full((width, height), fill_value=0, order="F")
+
     def in_bounds(self, x: int, y: int) -> bool:
         """True if (x, y) is inside the map."""
         return 0 <= x < self.width and 0 <= y < self.height
@@ -39,5 +42,7 @@ class GameMap:
         )
 
         for entity in self.entities:
-            if self.visible[entity.x, entity.y]:
+            if self.visible[entity.x, entity.y] or (
+                entity.stays_visible and self.explored[entity.x, entity.y]
+            ):
                 console.print(entity.x, entity.y, entity.char, fg=entity.color)
