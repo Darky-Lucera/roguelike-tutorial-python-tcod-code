@@ -7,7 +7,13 @@ import tcod
 
 from game.data import config
 from game.entities import factories
-from game.entities.entity import Entity
+from game.entities.components.ai import (
+    HostileEnemy,  # Part-18. Exercise 4: A guardian that holds its post
+)
+from game.entities.entity import (
+    Actor,  # Part-18. Exercise 4: A guardian that holds its post
+    Entity,
+)
 from game.map import tile_types
 from game.map.game_map import GameMap
 
@@ -192,6 +198,52 @@ def open_diagonal_gaps(dungeon: GameMap) -> None:
                 dungeon.mapped_tiles[x:x+3, y:y+3] = True  # Part-11. Exercise 1: Scroll of mapping
 
 
+def place_stairs_guardian(
+    rng: random.Random,
+    dungeon: GameMap,
+    current_floor: int,
+    free: list[tuple[int, int]],
+    stair_pos: tuple[int, int],
+) -> None:
+    # Part-18. Exercise 1: Stairs guardian
+    if stair_pos in free:
+        free.remove(stair_pos)
+
+    monsters_available = [
+        monster
+        for monster, table in factories.monster_chances.items()
+        if get_value_for_floor(table, current_floor) > 0
+    ]
+    if not monsters_available:
+        return  # the spawn tables allow no monster on this floor
+
+    near_stairs = [
+        (x, y)
+        for x, y in free
+        if max(abs(x - stair_pos[0]), abs(y - stair_pos[1])) <= 2
+    ]
+    if near_stairs:
+        guardian_pos = rng.choice(near_stairs)
+    elif free:
+        guardian_pos = min(
+            free,
+            key=lambda tile: max(abs(tile[0] - stair_pos[0]), abs(tile[1] - stair_pos[1])),
+        )
+    else:
+        return  # the room is full: there is no tile to stand on
+
+    guardian = max(monsters_available, key=lambda monster: monster.level.xp_given)
+
+    # Part-18. Exercise 4: A guardian that holds its post
+    # guardian is a shared template from factories.py: changing it would affect
+    # every monster of this type spawned later, so set home on the clone instead
+    guardian_clone = guardian.spawn(dungeon, *guardian_pos)
+    # confirm spawn() gave us an Actor, so the type checker accepts .ai below
+    assert isinstance(guardian_clone, Actor)
+    if isinstance(guardian_clone.ai, HostileEnemy):
+        guardian_clone.ai.home = guardian_pos
+
+
 def generate_dungeon(
     room_min_size: int,
     room_max_size: int,
@@ -273,6 +325,7 @@ def generate_dungeon(
     stair_pos = rng.choice(free) if free else last_room.center
     dungeon.downstairs_location = stair_pos
     factories.down_stairs.spawn(dungeon, *stair_pos)
+    place_stairs_guardian(rng, dungeon, current_floor, free, stair_pos)  # Part-18. Exercise 1: Stairs guardian
 
     # Part-17. Exercise 2: XP from exploration
     dungeon.explorable_tiles = int(dungeon.tiles["walkable"].sum())

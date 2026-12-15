@@ -12,6 +12,9 @@ from tcod.console import Console
 from game import dice, hud
 from game.actions import Action
 from game.data import colors, config
+from game.entities.components.ai import (
+    ConfusedEnemy,  # Part-18. Exercise 3: The regenerating troll
+)
 from game.entities.entity import Actor
 from game.exceptions import Impossible
 from game.game_world import GameWorld
@@ -125,7 +128,16 @@ class Engine:
     def handle_enemy_turns(self) -> None:
         for actor in list(self.game_map.actors):
             if actor.ai:
+                last_position = (actor.x, actor.y)  # Part-18. Exercise 3: The regenerating troll
                 actor.ai.perform(self, actor)
+
+                # Part-18. Exercise 3: The regenerating troll
+                if actor.fighter.regeneration and actor.is_alive:
+                    moved    = (actor.x, actor.y) != last_position
+                    distance = max(abs(actor.x - self.player.x), abs(actor.y - self.player.y))
+                    confused = isinstance(actor.ai, ConfusedEnemy)
+                    if not moved and distance > 1 and not confused:
+                        actor.fighter.regenerate()
 
             if not self.player.is_alive:
                 break
