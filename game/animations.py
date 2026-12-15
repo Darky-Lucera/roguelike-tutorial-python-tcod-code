@@ -24,6 +24,7 @@ class Animation:
         self.delay     = 0.0
         self.elapsed   = 0.0
         self.visible   = True
+        self.prepared  = False
 
     @property
     def started(self) -> bool:
@@ -44,6 +45,9 @@ class Animation:
     def finish(self) -> None:
         if self.on_finish is not None:
             self.on_finish()
+
+    def prepare(self, game_map: GameMap) -> None:
+        """Called once, before the first update, when every actor has made its move."""
 
     def is_visible(self, game_map: GameMap) -> bool:
         raise NotImplementedError()
@@ -77,16 +81,34 @@ class Projectile(Animation):
         char: str | None = None,
         trail: bool = False,
         on_finish: Callable[[], None] | None = None,
+        stop_at_actor: bool = False,
     ) -> None:
         self.path: list[list[int]] = tcod.los.bresenham(start, end).tolist()
-        distance = len(self.path) - 1
         super().__init__(
-            duration  = min(distance / config.PROJECTILE_SPEED, config.PROJECTILE_MAX_DURATION),
+            duration  = self.flight_time(),
             on_finish = on_finish,
         )
-        self.color = color
-        self.char  = char
-        self.trail = trail
+        self.color         = color
+        self.char          = char
+        self.trail         = trail
+        self.stop_at_actor = stop_at_actor
+
+    def flight_time(self) -> float:
+        distance = len(self.path) - 1
+        return min(distance / config.PROJECTILE_SPEED, config.PROJECTILE_MAX_DURATION)
+
+    def prepare(self, game_map: GameMap) -> None:
+        if not self.stop_at_actor:
+            return
+
+        for i in range(1, len(self.path)):
+            x, y = self.path[i]
+            if game_map.get_actor_at(x, y) is not None:
+                self.path = self.path[: i + 1]
+                break
+
+        self.duration = self.flight_time()
+        self.visible  = self.is_visible(game_map)
 
     def is_visible(self, game_map: GameMap) -> bool:
         return any(game_map.visible[x, y] for x, y in self.path)
@@ -169,13 +191,18 @@ class Animations:
         cls.playing.append(animation)
 
     @classmethod
-    def update(cls, delta_time: float) -> None:
+    def update(cls, delta_time: float, game_map: GameMap) -> None:
         if config.ANIMATION_DURATION_SCALE <= 0.0:
             time_budget = math.inf
         else:
             time_budget = delta_time / config.ANIMATION_DURATION_SCALE
 
         while cls.playing:
+            for animation in cls.playing:
+                if not animation.prepared:
+                    animation.prepare(game_map)
+                    animation.prepared = True
+
             # min() returns the first of equal values, so ties end in the order they were added
             next_to_end = min(cls.playing, key=lambda animation: animation.time_left)
             step = next_to_end.time_left
@@ -194,8 +221,8 @@ class Animations:
             next_to_end.finish()
 
     @classmethod
-    def finish_all(cls) -> None:
-        cls.update(math.inf)
+    def finish_all(cls, game_map: GameMap) -> None:
+        cls.update(math.inf, game_map)
 
     @classmethod
     def render(cls, console: Console, game_map: GameMap) -> None:

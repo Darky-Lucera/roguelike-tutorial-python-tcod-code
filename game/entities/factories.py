@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from game.data import colors, config, keys, sprites
-from game.entities.components.ai import HostileEnemy
+from game.entities.components.ai import ArcherEnemy, HostileEnemy
 from game.entities.components.consumable import (
     BackpackConsumable,  # Part-10. Exercise 2: Backpack growing scroll
     ConfusionConsumable,
@@ -36,7 +36,7 @@ player = Actor(
     color           = colors.PLAYER,
     name            = "Player",
     ai              = None,  # player is controlled by the keyboard
-    fighter         = Fighter(hp=30.0, defense=2.0, strength=6.0),
+    fighter         = Fighter(hp=30.0, defense=2.0, strength=6.0, dexterity=2.0),
     # Part-10. Exercise 2: Backpack growing scroll
     inventory       = Inventory(capacity=8, max_capacity=16),
     level           = Level(level_up_base=config.DEFAULT_LEVEL_UP_BASE),
@@ -97,14 +97,6 @@ ogre = Actor(
     level           = Level(xp_given=100),
     equipment       = Equipment(),
 )
-
-# Spawn weights by floor: (floor_minimum, weight), sorted by floor
-monster_chances = {
-    troll: [(1, 80), (6, 50), (9, 40)],
-    orc:   [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
-    ogre:  [(6, 15), (7, 30), (8, 45), (9, 60)],
-    ghoul: [(6,  5), (8, 15), (9, 30)],  # Part-18. Exercise 2: New monster: Ghoul
-}
 
 # Items
 health_potion = Item(
@@ -218,6 +210,19 @@ sword = Item(
     key        = keys.SWORD,
 )
 
+bow = Item(
+    char       = sprites.BOW,
+    color      = colors.BOW,
+    name       = "Bow",
+    equippable = Equippable(
+        equipment_type  = EquipmentType.WEAPON,
+        dexterity_bonus = 1.0,
+        ranged          = True,
+    ),
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.BOW,
+)
+
 leather_armor = Item(
     char       = sprites.LEATHER_ARMOR,
     color      = colors.LEATHER_ARMOR,
@@ -235,6 +240,28 @@ chain_mail = Item(
     # Part-10. Exercise 3: Persistent item keys
     key        = keys.CHAIN_MAIL,
 )
+
+# The archer carries a bow, so it is defined after the weapons
+archer = Actor(
+    char            = sprites.ARCHER,
+    color           = colors.ARCHER,
+    name            = "Archer",
+    ai              = ArcherEnemy(),
+    fighter         = Fighter(hp=10.0, defense=0.0, strength=2.0, dexterity=2.0),
+    # Part-10. Exercise 2: Backpack growing scroll
+    inventory       = Inventory(capacity=0, max_capacity=0),
+    level           = Level(xp_given=60),
+    equipment       = Equipment(weapon=bow),
+)
+
+# Spawn weights by floor: (floor_minimum, weight), sorted by floor
+monster_chances = {
+    troll:  [(1, 80), (6, 50), (9, 40)],
+    orc:    [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
+    archer: [(4, 15), (7, 25)],
+    ogre:   [(6, 15), (7, 30), (8, 45), (9, 60)],
+    ghoul:  [(6,  5), (8, 15), (9, 30)],  # Part-18. Exercise 2: New monster: Ghoul
+}
 
 # Spawn weights by floor: (floor_minimum, weight), sorted by floor
 item_chances = {
@@ -254,6 +281,7 @@ item_chances = {
 equipment_spawns = {
     dagger:        (1, 1),
     leather_armor: (2, 3),
+    bow:           (3, 4),
     sword:         (4, 5),
     chain_mail:    (6, 7),
 }

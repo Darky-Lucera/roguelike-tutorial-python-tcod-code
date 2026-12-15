@@ -6,6 +6,7 @@ ORC     = "o"
 TROLL   = "T"
 OGRE    = "O"
 GHOUL   = "g"  # Part-18. Exercise 2: New monster: Ghoul
+ARCHER  = "a"
 GRAKH   = "G"
 
 CORPSE  = "%"
@@ -36,6 +37,7 @@ DAGGER        = "/"
 SWORD         = "/"
 LEATHER_ARMOR = "["
 CHAIN_MAIL    = "["
+BOW           = "}"
 
 # Projectile sprites
 FIREBALL  = "*"

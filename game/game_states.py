@@ -18,6 +18,7 @@ from game.actions import (
     DropItem,
     EquipAction,
     EscapeAction,
+    FireAction,
     ItemAction,
     PickupAction,
     TakeStairsAction,
@@ -112,6 +113,9 @@ def _item_display_name(item: Item) -> str:
     if equippable is None:
         return item.name
 
+    if equippable.ranged:
+        return f"{item.name} (+{equippable.dexterity_bonus:g} dexterity)"
+
     if equippable.equipment_type == EquipmentType.WEAPON:
         return f"{item.name} (+{equippable.attack_bonus:g} attack)"
 
@@ -201,6 +205,7 @@ def _character_text(engine: Engine) -> str:
         ("HP",      f"{fighter.hp:.1f} / {fighter.max_hp:.1f}"),
         ("Attack",  _stat_text(fighter.base_strength, equipment.attack_bonus)),
         ("Defense", _stat_text(fighter.base_defense,  equipment.defense_bonus)),
+        ("Dexterity", _stat_text(fighter.base_dexterity, equipment.dexterity_bonus)),
         # Part-24. Exercise 2: Worn equipment on the character screen
         ("Weapon",  _slot_text(equipment.weapon)),
         ("Armor",   _slot_text(equipment.armor)),
@@ -479,7 +484,7 @@ class GameState(BaseGameState):
     def play_animations(self, then: Callable[[], BaseGameState]) -> BaseGameState:
         """Play the pending animations, if any, and then call `then`."""
         # End now what needs no real time, so a key pressed right after the action is not lost
-        Animations.update(0.0)
+        Animations.update(0.0, self.engine.game_map)
         if Animations.playing:
             return AnimationState(self.engine, on_done=then)
 
@@ -645,6 +650,12 @@ class MainGameState(GameState):
         if key in keys.DROP:
             return InventoryDropState(self.engine)
 
+        if key in keys.FIRE:
+            return self.shoot_nearest_enemy()
+
+        if key in keys.AIM:
+            return self.aim()
+
         if key in keys.STAIRS:
             return TakeStairsAction()
 
@@ -658,6 +669,39 @@ class MainGameState(GameState):
                 return self.use_item(item)
 
         return None
+
+    def bow_ready(self) -> bool:
+        if self.engine.player.equipment.has_ranged_weapon:
+            return True
+
+        MessageLog.add_message("You have no bow equipped.", colors.INVALID)
+        return False
+
+    def shoot_nearest_enemy(self) -> Action | None:
+        if not self.bow_ready():
+            return None
+
+        player   = self.engine.player
+        game_map = self.engine.game_map
+        targets = [
+            actor for actor in game_map.actors
+            if actor is not player
+            and game_map.visible[actor.x, actor.y]
+            and game_map.has_line_of_sight(player.x, player.y, actor.x, actor.y)
+        ]
+        if not targets:
+            MessageLog.add_message("No enemy in sight.", colors.INVALID)
+            return None
+
+        target = min(targets, key=lambda actor: player.distance(actor.x, actor.y))
+        return FireAction(target.x, target.y)
+
+    def aim(self) -> BaseGameState | None:
+        if not self.bow_ready():
+            return None
+
+        MessageLog.add_message("Select a target.", colors.NEEDS_TARGET)
+        return AimState(self.engine)
 
     def on_render(self, console: tcod.console.Console) -> None:
         super().on_render(console)
@@ -918,7 +962,7 @@ class AnimationState(GameState):
         return config.FRAME_TIME
 
     def update(self, delta_time: float) -> BaseGameState:
-        Animations.update(delta_time)
+        Animations.update(delta_time, self.engine.game_map)
         if Animations.playing:
             return self
 
@@ -941,7 +985,7 @@ class AnimationState(GameState):
         """Apply every pending effect and the rest of the turn without animating."""
         state: BaseGameState = self
         while isinstance(state, AnimationState):
-            Animations.finish_all()
+            Animations.finish_all(self.engine.game_map)
             state = state.on_done()
 
         return state
@@ -1326,6 +1370,13 @@ class SingleRangedAttackState(SelectIndexState):
         return ItemAction(self.item, target_pos=(x, y))
 
 
+class AimState(SelectIndexState):
+    """Asks the player to pick the tile to shoot at."""
+
+    def on_index_selected(self, x: int, y: int) -> Action | None:
+        return FireAction(x, y)
+
+
 class AreaRangedAttackState(SelectIndexState):
     """Shows an Area of Effect (AoE) radius and asks the player to confirm."""
 
@@ -1370,18 +1421,20 @@ class LevelUpState(GameState):
         console.fg[:] = console.fg // 2
         console.bg[:] = console.bg // 2
 
-        fighter        = self.engine.player.fighter
-        hp_bonus       = f"+{config.LEVEL_STAT_HP:g} HP"
-        strength_bonus = f"+{config.LEVEL_STAT_STRENGTH:g} strength"
-        defense_bonus  = f"+{config.LEVEL_STAT_DEFENSE:g} defense"
+        fighter         = self.engine.player.fighter
+        hp_bonus        = f"+{config.LEVEL_STAT_HP:g} HP"
+        strength_bonus  = f"+{config.LEVEL_STAT_STRENGTH:g} strength"
+        defense_bonus   = f"+{config.LEVEL_STAT_DEFENSE:g} defense"
+        dexterity_bonus = f"+{config.LEVEL_STAT_DEXTERITY:g} dexterity"
         options = [
-            ("a", "HP",       hp_bonus,       f"from {fighter.max_hp:g}"),
-            ("b", "Strength", strength_bonus, f"from {fighter.base_strength:g}"),
-            ("c", "Defense",  defense_bonus,  f"from {fighter.base_defense:g}"),
+            ("a", "HP",        hp_bonus,        f"from {fighter.max_hp:g}"),
+            ("b", "Strength",  strength_bonus,  f"from {fighter.base_strength:g}"),
+            ("c", "Defense",   defense_bonus,   f"from {fighter.base_defense:g}"),
+            ("d", "Dexterity", dexterity_bonus, f"from {fighter.base_dexterity:g}"),
         ]
 
         width  = 52
-        height = 13
+        height = 15
         x = (console.width  - width)  // 2
         y = (console.height - height) // 2
 
@@ -1487,6 +1540,9 @@ class LevelUpState(GameState):
 
         elif index == 2:
             player.level.increase_defense()
+
+        elif index == 3:
+            player.level.increase_dexterity()
 
         else:
             MessageLog.add_message("Invalid entry.", colors.INVALID)

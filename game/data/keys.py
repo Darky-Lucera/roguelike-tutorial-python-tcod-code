@@ -6,6 +6,8 @@ import tcod.event
 
 _SPECIAL_KEY_NAMES = {
     tcod.event.KeySym.ESCAPE: "Esc",
+    tcod.event.KeySym.SPACE:  "Space",
+    tcod.event.KeySym.TAB:    "Tab",
     # Part-15. Exercise 1: Friendlier key names
     tcod.event.KeySym.PAGEUP:   "PgUp",
     tcod.event.KeySym.PAGEDOWN: "PgDn",
@@ -74,6 +76,8 @@ WAIT = Command(
 PICKUP    = Command([tcod.event.KeySym.G],      "Pick up an item")
 INVENTORY = Command([tcod.event.KeySym.I],      "Use an item")
 DROP      = Command([tcod.event.KeySym.D],      "Drop an item")
+FIRE      = Command([tcod.event.KeySym.SPACE],  "Shoot the nearest enemy")
+AIM       = Command([tcod.event.KeySym.TAB],    "Aim and shoot")
 STAIRS    = Command([tcod.event.KeySym.RETURN, tcod.event.KeySym.KP_ENTER], "Take the stairs")
 LOOK      = Command([tcod.event.KeySym.X],      "Look around")  # Part-21. Exercise 2: Look mode
 CHARACTER = Command([tcod.event.KeySym.S],      "Show your stats")
@@ -107,7 +111,7 @@ HELP_SECTIONS = {
         MOVE_UP_LEFT, MOVE_UP_RIGHT, MOVE_DOWN_LEFT, MOVE_DOWN_RIGHT,
         WAIT,
     ],
-    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, LOOK, CHARACTER, HELP, MAIN_MENU],  # Part-21. Exercise 2: Look mode
+    "Actions":     [PICKUP, INVENTORY, DROP, FIRE, AIM, STAIRS, LOOK, CHARACTER, HELP, MAIN_MENU],  # Part-21. Exercise 2: Look mode
     "Message log": [LOG_SCROLL_UP, LOG_SCROLL_DOWN],
 }
 
@@ -138,5 +142,6 @@ TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-11. Exercise 3: Teleport scroll
 # Equipment keys are numbers: weapons 1-5, armor 6-0.
 DAGGER        = tcod.event.KeySym.N1
 SWORD         = tcod.event.KeySym.N2
+BOW           = tcod.event.KeySym.N3
 LEATHER_ARMOR = tcod.event.KeySym.N6
 CHAIN_MAIL    = tcod.event.KeySym.N7

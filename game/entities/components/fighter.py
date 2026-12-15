@@ -22,6 +22,7 @@ class Fighter(ActorComponent):
         hp: float,
         defense: float,
         strength: float,
+        dexterity: float           = 0.0,
         # Part-7. Exercise 2: Combat effect: critical hits
         critical_chance: float     = config.DEFAULT_CRITICAL_CHANCE,
         critical_multiplier: float = config.DEFAULT_CRITICAL_MULTIPLIER,
@@ -36,6 +37,7 @@ class Fighter(ActorComponent):
         self._hp: float          = float(hp)
         self.base_defense        = float(defense)
         self.base_strength       = float(strength)
+        self.base_dexterity      = float(dexterity)
         self.critical_chance     = float(critical_chance)
         self.critical_multiplier = float(critical_multiplier)
         self.flee_threshold      = float(flee_threshold)
@@ -54,6 +56,10 @@ class Fighter(ActorComponent):
     def attack(self) -> float:
         return self.base_strength + self.entity.equipment.attack_bonus
 
+    @property
+    def dexterity(self) -> float:
+        return self.base_dexterity + self.entity.equipment.dexterity_bonus
+
     def die(self, source: Entity | None) -> None:
         leveled_up = False
         if self.entity.ai is None:
@@ -62,7 +68,7 @@ class Fighter(ActorComponent):
         else:
             death_message = f"The {self.entity.name} is dead!"
             death_message_color = colors.ENEMY_DEATH
-            if isinstance(source, Actor) and source.ai is None:
+            if isinstance(source, Actor) and source.ai is None and source.is_alive:
                 leveled_up = source.level.add_xp(self.entity.level.xp_given)
 
         MessageLog.add_message(death_message, death_message_color)
@@ -160,3 +166,14 @@ class Fighter(ActorComponent):
         if self.lifesteal > 0:
             drained_life = min(damage, target_hp) * self.lifesteal
             self.heal(drained_life)
+
+    def ranged_attack(self, target: Actor) -> None:
+        damage = (self.dexterity * self.dexterity) / (self.dexterity + target.fighter.defense)
+
+        is_player    = self.entity.ai is None and self.entity.is_alive
+        attack_color = colors.PLAYER_ATTACK if is_player else colors.ENEMY_ATTACK
+        MessageLog.add_message(
+            f"{self.entity.name.capitalize()} shoots {target.name} for {damage:.1f} hit points.",
+            attack_color,
+        )
+        target.fighter.take_damage(damage, source=self.entity)

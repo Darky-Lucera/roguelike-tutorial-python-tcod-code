@@ -3,7 +3,9 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
-from game.animations import Animations, Flash
+import tcod.los
+
+from game.animations import Animations, Flash, Projectile
 from game.data import colors, config
 from game.data.keys import key_label
 from game.entities.entity import Actor, Item, StairsDirection
@@ -102,6 +104,84 @@ class MeleeAction(ActionWithDirection):
             ),
             engine.game_map,
         )
+
+
+class FireAction(Action):
+    """Shoot the equipped bow at the first actor on the line to (x, y)."""
+
+    def __init__(self, x: int, y: int) -> None:
+        self.x = x
+        self.y = y
+
+    def perform(self, engine: Engine, entity: Entity) -> None:
+        assert isinstance(entity, Actor)
+        game_map = engine.game_map
+
+        if not entity.equipment.has_ranged_weapon:
+            raise Impossible("You have no bow equipped.")
+
+        if (self.x, self.y) == (entity.x, entity.y):
+            raise Impossible("You cannot shoot yourself.")
+
+        if not game_map.visible[self.x, self.y]:
+            raise Impossible("You cannot target an area you cannot see.")
+
+        if not game_map.has_line_of_sight(entity.x, entity.y, self.x, self.y):
+            raise Impossible("You have no clear shot.")
+
+        target = self.first_actor_on_line(engine, entity)
+        if target is None:
+            raise Impossible("There is nothing to shoot at.")
+
+        dx = target.x - entity.x
+        dy = target.y - entity.y
+        if max(abs(dx), abs(dy)) <= 1:
+            MeleeAction(dx, dy).perform(engine, entity)
+            return
+
+        arrow = Projectile(
+            start         = (entity.x, entity.y),
+            end           = (self.x, self.y),
+            color         = colors.ARROW,
+            stop_at_actor = True,
+        )
+        arrow.on_finish = lambda: self.flash(engine, entity, arrow.path[-1])
+        Animations.add(arrow, game_map)
+
+    def first_actor_on_line(self, engine: Engine, shooter: Actor) -> Actor | None:
+        path = tcod.los.bresenham((shooter.x, shooter.y), (self.x, self.y)).tolist()
+        for x, y in path[1:]:
+            actor = engine.game_map.get_actor_at(x, y)
+            if actor is not None:
+                return actor
+
+        return None
+
+    def flash(self, engine: Engine, shooter: Actor, tile: list[int]) -> None:
+        target = engine.game_map.get_actor_at(*tile)
+        if target is None:
+            return
+
+        if shooter is engine.player:
+            color = colors.PLAYER_ATTACK_FLASH
+        else:
+            color = colors.ENEMY_ATTACK_FLASH
+
+        Animations.add(
+            Flash(
+                x         = target.x,
+                y         = target.y,
+                color     = color,
+                on_finish = lambda: self.strike(shooter, target),
+            ),
+            engine.game_map,
+        )
+
+    def strike(self, shooter: Actor, target: Actor) -> None:
+        if not target.is_alive:
+            return
+
+        shooter.fighter.ranged_attack(target)
 
 
 class BumpAction(ActionWithDirection):
