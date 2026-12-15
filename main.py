@@ -212,6 +212,7 @@ def save_game(state: BaseGameState) -> None:
 
 
 def main() -> None:
+    keys.load_bindings(config.KEYS_PATH)
     state: BaseGameState = MainMenuState()
 
     tileset = tcod.tileset.load_tilesheet(
