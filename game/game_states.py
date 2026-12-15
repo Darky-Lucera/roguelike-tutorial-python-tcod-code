@@ -25,6 +25,7 @@ from game.actions import (
 from game.data import colors, config, keys
 from game.data.colors import Color
 from game.message_log import MessageLog
+from game.morgue import describe_outcome, summary_rows, write_morgue
 from game.setup_game import load_game, new_game
 
 if TYPE_CHECKING:
@@ -471,12 +472,24 @@ class GameOverState(GameState):
     MESSAGE      = "The dungeon claims another adventurer"
     FG_COLOR     = colors.GAME_OVER_FRAME
     BG_COLOR     = colors.GAME_OVER_PANEL_BG
+    ROW_BG_COLOR = colors.GAME_OVER_ROW_BG
+    BAR_COLOR    = colors.GAME_OVER_KILL_BAR
+    CARD_WIDTH   = 21
+    CARD_GAP     = 2
 
     def on_enter(self) -> None:
         try:
             config.SAVE_PATH.unlink(missing_ok=True)
         except OSError:
             logger.exception("Could not delete the save file.")
+
+        # A failed write loses the morgue file, never the final screen
+        try:
+            path = write_morgue(self.engine)
+        except OSError:
+            logger.exception("Failed to write the morgue file.")
+        else:
+            MessageLog.add_message(f"Morgue file saved as {path.name}.")
 
     def on_render(self, console: tcod.console.Console) -> None:
         super().on_render(console)
@@ -487,12 +500,25 @@ class GameOverState(GameState):
 
         title   = f" {self.TITLE} "
         message = self.MESSAGE
+        outcome = describe_outcome(self.engine)
         # Part-13. Exercise 1: Return to main menu on death
         hint_key  = keys.QUIT.label
         hint_text = "Return to menu"
         hint      = f"{hint_key} {hint_text}"
-        width   = max(len(title) + 4, len(message) + 6, len(hint) + 6)
-        height  = 6
+
+        stat_rows   = summary_rows(self.engine)
+        kills       = self.engine.run_stats.kills.most_common()
+        card_height = max(len(stat_rows), len(kills), 1)
+        cards_width = 2 * self.CARD_WIDTH + self.CARD_GAP
+
+        width   = max(
+            len(title) + 4,
+            len(message) + 6,
+            len(outcome) + 6,
+            len(hint) + 6,
+            cards_width + 6,
+        )
+        height  = card_height + 9
         x = (console.width  - width)  // 2
         y = (console.height - height) // 2
 
@@ -517,6 +543,24 @@ class GameOverState(GameState):
             alignment = tcod.constants.CENTER,
         )
 
+        console.print(
+            x         = console.width // 2,
+            y         = y + 3,
+            text      = outcome,
+            fg        = colors.GAME_OVER_DIM,
+            alignment = tcod.constants.CENTER,
+        )
+
+        cards_x = x + (width - cards_width) // 2
+        self._render_stats_card(console, cards_x, y + 5, card_height, stat_rows)
+        self._render_kills_card(
+            console,
+            cards_x + self.CARD_WIDTH + self.CARD_GAP,
+            y + 5,
+            card_height,
+            kills,
+        )
+
         # Part-13. Exercise 1: Return to main menu on death
         # Draw the hint for returning to the main menu
         hint_x = (console.width - len(hint)) // 2
@@ -538,6 +582,94 @@ class GameOverState(GameState):
             fg   = colors.GAME_OVER_DIM,
         )
 
+    def _render_card(
+        self,
+        console: tcod.console.Console,
+        x: int,
+        y: int,
+        height: int,
+        title: str,
+    ) -> None:
+        console.print(x=x + 1, y=y, text=title, fg=colors.GAME_OVER_TITLE)
+        console.draw_rect(
+            x      = x,
+            y      = y + 1,
+            width  = self.CARD_WIDTH,
+            height = height,
+            ch     = ord(" "),
+            bg     = self.ROW_BG_COLOR,
+        )
+
+    def _render_stats_card(
+        self,
+        console: tcod.console.Console,
+        x: int,
+        y: int,
+        height: int,
+        rows: list[tuple[str, str]],
+    ) -> None:
+        self._render_card(console, x, y, height, "Run")
+
+        right = x + self.CARD_WIDTH - 2
+        for i, (label, value) in enumerate(rows, start=1):
+            console.print(x=x + 1, y=y + i, text=label, fg=colors.GAME_OVER_DIM)
+            console.print(
+                x         = right,
+                y         = y + i,
+                text      = value,
+                fg        = colors.GAME_OVER_TEXT,
+                alignment = tcod.constants.RIGHT,
+            )
+
+    def _render_kills_card(
+        self,
+        console: tcod.console.Console,
+        x: int,
+        y: int,
+        height: int,
+        kills: list[tuple[str, int]],
+    ) -> None:
+        self._render_card(console, x, y, height, "Kills")
+
+        right = x + self.CARD_WIDTH - 2
+        console.print(
+            x         = right,
+            y         = y,
+            text      = str(self.engine.run_stats.total_kills),
+            fg        = colors.GAME_OVER_DIM,
+            alignment = tcod.constants.RIGHT,
+        )
+
+        if not kills:
+            console.print(x=x + 1, y=y + 1, text="Nobody", fg=colors.GAME_OVER_DIM)
+            return
+
+        most_kills = kills[0][1]
+        bar_x      = x + 2
+        for i, (name, count) in enumerate(kills, start=1):
+            # The bar behind each name compares its count with the most killed monster
+            bar_width = max(1, round((x + self.CARD_WIDTH - bar_x) * count / most_kills))
+            console.draw_rect(
+                x      = bar_x,
+                y      = y + i,
+                width  = bar_width,
+                height = 1,
+                ch     = ord(" "),
+                bg     = self.BAR_COLOR,
+            )
+
+            # A black tile shows the glyph in its true color, as on the map
+            char, color = self.engine.run_stats.kill_looks[name]
+            console.print(x=x + 1, y=y + i, text=char, fg=color, bg=colors.BLACK)
+            console.print(x=x + 3, y=y + i, text=name, fg=colors.GAME_OVER_TEXT)
+            console.print(
+                x         = right,
+                y         = y + i,
+                text      = str(count),
+                fg        = colors.GAME_OVER_TEXT,
+                alignment = tcod.constants.RIGHT,
+            )
+
     def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
         if event.sym in keys.QUIT:
             return MainMenuState()  # Part-13. Exercise 1: Return to main menu on death
@@ -550,6 +682,8 @@ class VictoryState(GameOverState):
     MESSAGE      = "The Durum is yours. You beat the dungeon!"
     FG_COLOR     = colors.VICTORY_FRAME
     BG_COLOR     = colors.VICTORY_PANEL_BG
+    ROW_BG_COLOR = colors.VICTORY_ROW_BG
+    BAR_COLOR    = colors.VICTORY_KILL_BAR
 
 
 class ActionModalState(GameState):

@@ -132,10 +132,14 @@ GAME_OVER_TITLE     = Color(255, 192, 160)
 GAME_OVER_TEXT      = Color(255, 232, 224)
 GAME_OVER_DIM       = Color(216, 144, 144)
 GAME_OVER_ACCENT    = Color(160,  32,  32)  # Part-13. Exercise 1: Return to main menu on death
+GAME_OVER_ROW_BG    = Color( 64,  12,  16)
+GAME_OVER_KILL_BAR  = Color(112,  26,  34)
 
 # Victory screen colors
 VICTORY_FRAME       = Color(255, 210,  80)
 VICTORY_PANEL_BG    = Color( 36,  28,   4)
+VICTORY_ROW_BG      = Color( 64,  50,  10)
+VICTORY_KILL_BAR    = Color(112,  88,  18)
 
 # Part-8. Exercise 1: Colored HP bar
 HP_BAR_HEALTHY_FILLED  = Color( 32, 160,  64)

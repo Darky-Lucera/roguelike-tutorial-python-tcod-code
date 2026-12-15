@@ -12,6 +12,7 @@ from game.engine import Engine
 from game.entities import factories
 from game.game_world import GameWorld
 from game.message_log import MessageLog
+from game.run_stats import RunStats
 
 if TYPE_CHECKING:
     from game.game_states import BaseGameState
@@ -26,6 +27,7 @@ def new_game() -> Engine:
     dice.rng.seed(f"{seed}:dice")
 
     player = copy.deepcopy(factories.player)
+    player.run_stats = RunStats()
 
     engine = Engine(
         player          = player,
