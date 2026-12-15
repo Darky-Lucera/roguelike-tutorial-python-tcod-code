@@ -25,6 +25,9 @@ from game.actions import (
 )
 from game.data import colors, config, keys
 from game.data.colors import Color
+from game.entities.equipment_type import (
+    EquipmentType,  # Part-24. Exercise 1: Show equipment bonuses in the inventory
+)
 from game.graveyard import (  # Part-20. Exercise 1: Graveyard
     RunRecord,
     best_runs,  # Part-20. Exercise 2: Hall of fame
@@ -101,6 +104,18 @@ def _trim_text(text: str, max_width: int) -> str:
     return text[:max_width - len(ellipsis)] + ellipsis
 
 
+# Part-24. Exercise 1: Show equipment bonuses in the inventory
+def _item_display_name(item: Item) -> str:
+    equippable = item.equippable
+    if equippable is None:
+        return item.name
+
+    if equippable.equipment_type == EquipmentType.WEAPON:
+        return f"{item.name} (+{equippable.attack_bonus:g} attack)"
+
+    return f"{item.name} (+{equippable.defense_bonus:g} defense)"
+
+
 class BaseGameState:
 
     def handle_events(self, event: tcod.event.Event) -> BaseGameState:
@@ -159,6 +174,11 @@ def _stat_text(base: float, bonus: float) -> str:
     return f"{base + bonus:g} ({base:g} + {bonus:g} from equipment)"
 
 
+# Part-24. Exercise 2: Worn equipment on the character screen
+def _slot_text(item: Item | None) -> str:
+    return "None" if item is None else _item_display_name(item)
+
+
 def _character_text(engine: Engine) -> str:
     player    = engine.player
     level     = player.level
@@ -171,6 +191,9 @@ def _character_text(engine: Engine) -> str:
         ("HP",      f"{fighter.hp:.1f} / {fighter.max_hp:.1f}"),
         ("Attack",  _stat_text(fighter.base_strength, equipment.attack_bonus)),
         ("Defense", _stat_text(fighter.base_defense,  equipment.defense_bonus)),
+        # Part-24. Exercise 2: Worn equipment on the character screen
+        ("Weapon",  _slot_text(equipment.weapon)),
+        ("Armor",   _slot_text(equipment.armor)),
     ]
     label_width = max(len(label) for label, _ in rows)
     return "\n".join(f"{label:<{label_width}}  {value}" for label, value in rows)
@@ -896,9 +919,9 @@ class InventoryState(ActionModalState):
     @staticmethod
     def stack_name(stack: list[Item]) -> str:
         if len(stack) > 1:
-            return f"{stack[0].name} (x{len(stack)})"
+            return f"{_item_display_name(stack[0])} (x{len(stack)})"  # Part-24. Exercise 1: Show equipment bonuses in the inventory
 
-        return stack[0].name
+        return _item_display_name(stack[0])  # Part-24. Exercise 1: Show equipment bonuses in the inventory
 
     def _grouped_items(self) -> tuple[list[list[Item]], list[list[Item]], list[list[Item]]]:
         """Equipped, carried equippable, and other, as stacks."""
