@@ -152,6 +152,30 @@ def _help_text() -> str:
     return "\n".join(f"{label:<{label_width}}  {description}" for label, description in rows)
 
 
+def _stat_text(base: float, bonus: float) -> str:
+    if bonus == 0:
+        return f"{base:g}"
+
+    return f"{base + bonus:g} ({base:g} + {bonus:g} from equipment)"
+
+
+def _character_text(engine: Engine) -> str:
+    player    = engine.player
+    level     = player.level
+    fighter   = player.fighter
+    equipment = player.equipment
+
+    rows = [
+        ("Level",   f"{level.current_level}"),
+        ("XP",      f"{level.current_xp} / {level.xp_to_next_level}"),
+        ("HP",      f"{fighter.hp:.1f} / {fighter.max_hp:.1f}"),
+        ("Attack",  _stat_text(fighter.base_strength, equipment.attack_bonus)),
+        ("Defense", _stat_text(fighter.base_defense,  equipment.defense_bonus)),
+    ]
+    label_width = max(len(label) for label, _ in rows)
+    return "\n".join(f"{label:<{label_width}}  {value}" for label, value in rows)
+
+
 class PopupMessageState(BaseGameState):
     """Display a message rendered over the parent state with a darkened overlay."""
 
@@ -540,6 +564,9 @@ class MainGameState(GameState):
         if key in keys.WAIT:
             return WaitAction()
 
+        if key in keys.CHARACTER:
+            return PopupMessageState(self, _character_text(self.engine), title="Character")
+
         if key in keys.HELP:
             return PopupMessageState(self, _help_text(), title="Help")
 
@@ -873,6 +900,49 @@ class InventoryState(ActionModalState):
 
         return stack[0].name
 
+    def _grouped_items(self) -> tuple[list[list[Item]], list[list[Item]], list[list[Item]]]:
+        """Equipped, carried equippable, and other, as stacks."""
+        equipment = self.engine.player.equipment
+
+        equipped:   list[list[Item]] = []
+        equippable: list[list[Item]] = []
+        other:      list[list[Item]] = []
+        for stack in self.stack_items(self.engine.player.inventory.items):
+            item = stack[0]
+            if equipment.item_is_equipped(item):
+                equipped.append(stack)
+            elif item.equippable is not None:
+                equippable.append(stack)
+            else:
+                other.append(stack)
+
+        return equipped, equippable, other
+
+    def _inventory_rows(self) -> list[tuple[str, str, list[Item] | None]]:
+        """Display rows as (kind, label, stack); kind is header, blank or item."""
+        equipped, equippable, other = self._grouped_items()
+
+        rows: list[tuple[str, str, list[Item] | None]] = []
+
+        for header, group in (
+            ("Equipped",   equipped),
+            ("Equippable", equippable),
+            ("Items",      other),
+        ):
+            if not group:
+                continue
+
+            if rows:
+                rows.append(("blank", "", None))
+
+            rows.append(("header", header, None))
+            for stack in group:
+                key   = stack[0].key
+                label = chr(key) if key is not None else "-"
+                rows.append(("item", label, stack))
+
+        return rows
+
     def on_render(self, console: tcod.console.Console) -> None:
         super().on_render(console)  # draws the map behind the overlay
 
@@ -884,12 +954,13 @@ class InventoryState(ActionModalState):
 
         # Part-10. Exercise 1: Item stacking
         item_stacks = self.stack_items(inventory.items)
-        number_of_items_in_inventory = len(item_stacks)
+        rows           = self._inventory_rows()
+        number_of_rows = len(rows)
 
         slot_count   = f"({len(inventory.items)} / {inventory.capacity} slots)"
         max_height   = console.height - 4
-        height       = min(max(8, number_of_items_in_inventory + 7), max_height)
-        visible_rows = min(number_of_items_in_inventory, max(0, height - 7))
+        height       = min(max(8, number_of_rows + 7), max_height)
+        visible_rows = min(number_of_rows, max(0, height - 7))
 
         # Part-10. Exercise 1: Item stacking
         item_width = max((len(self.stack_name(stack)) for stack in item_stacks), default=0) + 18
@@ -934,14 +1005,14 @@ class InventoryState(ActionModalState):
         if visible_rows > 0:
             name_width = max(1, row_width - 12)
             # Part-10. Exercise 1: Item stacking
-            for i, stack in enumerate(item_stacks[:visible_rows]):
-                item = stack[0]
-
-                # Part-10. Exercise 3: Persistent item keys
-                item_key = chr(item.key) if item.key is not None else "-"
+            for i, (kind, label, stack) in enumerate(rows[:visible_rows]):
                 row_y = y + 4 + i
 
-                # Draw the background for one item row
+                # A blank row is a true gap: draw nothing, not even a background
+                if kind == "blank":
+                    continue
+
+                # Draw the background for one row
                 console.draw_rect(
                     x      = row_x,
                     y      = row_y,
@@ -951,11 +1022,24 @@ class InventoryState(ActionModalState):
                     bg     = self.ROW_BG_COLOR,
                 )
 
+                if kind == "header":
+                    console.print(
+                        row_x,
+                        row_y,
+                        label,
+                        fg = colors.INVENTORY_MENU_DIM,
+                        bg = self.ROW_BG_COLOR,
+                    )
+                    continue
+
+                assert stack is not None
+                item = stack[0]
+
                 # Draw the key that selects this item
                 console.print(
                     row_x + 2,
                     row_y,
-                    f"[ {item_key} ]",
+                    f"[ {label} ]",
                     fg = colors.INVENTORY_MENU_KEY,
                     bg = self.ACCENT_COLOR,
                 )
@@ -1024,7 +1108,8 @@ class InventoryState(ActionModalState):
                 return self.on_item_selected(stack[0])
 
         # Part-10. Exercise 3: Persistent item keys
-        if ord("a") <= int(key) <= ord("z"):
+        # Equipment uses number keys, so reject stray digits too.
+        if ord("a") <= int(key) <= ord("z") or ord("0") <= int(key) <= ord("9"):
             MessageLog.add_message("Invalid entry.", colors.INVALID)
             return None
 

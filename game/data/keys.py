@@ -76,6 +76,7 @@ INVENTORY = Command([tcod.event.KeySym.I],      "Use an item")
 DROP      = Command([tcod.event.KeySym.D],      "Drop an item")
 STAIRS    = Command([tcod.event.KeySym.RETURN, tcod.event.KeySym.KP_ENTER], "Take the stairs")
 LOOK      = Command([tcod.event.KeySym.X],      "Look around")  # Part-21. Exercise 2: Look mode
+CHARACTER = Command([tcod.event.KeySym.S],      "Show your stats")
 HELP      = Command([tcod.event.KeySym.F1],     "Show this help")
 MAIN_MENU = Command([tcod.event.KeySym.ESCAPE], "Save and return to the menu")
 
@@ -106,7 +107,7 @@ HELP_SECTIONS = {
         MOVE_UP_LEFT, MOVE_UP_RIGHT, MOVE_DOWN_LEFT, MOVE_DOWN_RIGHT,
         WAIT,
     ],
-    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, LOOK, HELP, MAIN_MENU],  # Part-21. Exercise 2: Look mode
+    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, LOOK, CHARACTER, HELP, MAIN_MENU],  # Part-21. Exercise 2: Look mode
     "Message log": [LOG_SCROLL_UP, LOG_SCROLL_DOWN],
 }
 
