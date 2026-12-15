@@ -67,6 +67,36 @@ class Engine:
             # Part-11. Exercise 1: Scroll of mapping
             self.game_map.explored[:] = (self.game_map.memory > 0) | self.game_map.revealed
 
+        # Part-17. Exercise 2: XP from exploration
+        self.game_map.seen |= self.game_map.visible
+        self.award_exploration_xp()
+
+    # Part-17. Exercise 2: XP from exploration
+    def award_exploration_xp(self) -> None:
+        game_map = self.game_map
+        if game_map.explorable_tiles == 0:
+            return
+
+        seen_tiles = int((game_map.seen & game_map.tiles["walkable"]).sum())
+        ratio = seen_tiles / game_map.explorable_tiles
+
+        for index, milestone in enumerate(config.EXPLORATION_MILESTONES):
+            if ratio < milestone or game_map.exploration_milestones[index]:
+                continue
+
+            xp_reward = (
+                config.EXPLORATION_XP_BASE
+                + index * config.EXPLORATION_XP_TIER
+            ) * self.game_world.current_floor
+            self.player.level.add_xp(xp_reward)
+            game_map.exploration_milestones[index] = True
+
+            message_color = colors.LEVEL_UP if milestone == 1.0 else colors.WHITE
+            MessageLog.add_message(
+                config.EXPLORATION_MESSAGES[index].format(xp=xp_reward),
+                message_color,
+            )
+
     def update_memory(self) -> None:
         # Part-4. Exercise 4: Fading memory
         self.game_map.memory[self.game_map.memory > 0] -= 1
@@ -123,6 +153,7 @@ class Engine:
             console          = console,
             current_xp       = self.player.level.current_xp,
             xp_to_next_level = self.player.level.xp_to_next_level,
+            current_level    = self.player.level.current_level,
         )
 
         hud.render_gold(

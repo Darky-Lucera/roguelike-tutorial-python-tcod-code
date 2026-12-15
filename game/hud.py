@@ -121,11 +121,22 @@ def render_xp_bar(
     console: Console,
     current_xp: int,
     xp_to_next_level: int,
+    current_level: int,
     total_width: int      = config.BAR_WIDTH,
     y: int                = config.HUD_Y + 2,
 ) -> None:
+    # Part-17. Exercise 1: XP display
     xp_ratio  = min(1.0, float(current_xp) / xp_to_next_level)
     bar_width = int(xp_ratio * total_width)
+    if xp_ratio < 0.33:
+        bar_color_fg = colors.XP_BAR_LOW_FILLED
+        bar_color_bg = colors.XP_BAR_LOW_EMPTY
+    elif xp_ratio < 0.66:
+        bar_color_fg = colors.XP_BAR_MID_FILLED
+        bar_color_bg = colors.XP_BAR_MID_EMPTY
+    else:
+        bar_color_fg = colors.XP_BAR_HIGH_FILLED
+        bar_color_bg = colors.XP_BAR_HIGH_EMPTY
 
     console.draw_rect(
         x      = 0,
@@ -133,7 +144,7 @@ def render_xp_bar(
         width  = total_width,
         height = 1,
         ch     = ord(" "),
-        bg     = colors.HP_BAR_EMPTY,
+        bg     = bar_color_bg,
     )
 
     if bar_width > 0:
@@ -143,15 +154,33 @@ def render_xp_bar(
             width  = bar_width,
             height = 1,
             ch     = ord(" "),
-            bg     = colors.HP_BAR_FILLED,
+            bg     = bar_color_fg,
         )
 
-    xp_text = f"XP: {current_xp}/{xp_to_next_level}"
-    console.print(
-        x    = (total_width - len(xp_text)) // 2,
-        y    = y,
-        text = xp_text,
-        fg   = colors.BAR_TEXT,
+    _print_bar_text(
+        console          = console,
+        text             = f"{current_level:>2}",
+        x                = 1,
+        y                = y,
+        bar_width        = bar_width,
+        filled_color     = bar_color_fg,
+        empty_color      = bar_color_bg,
+        light_text_color = colors.LEVEL_UP,
+        dark_text_color  = colors.BAR_TEXT_DARK,
+    )
+
+    xp_text  = f"XP: {current_xp}/{xp_to_next_level}"
+    xp_width = total_width - config.XP_LEVEL_WIDTH
+    _print_bar_text(
+        console          = console,
+        text             = xp_text,
+        x                = config.XP_LEVEL_WIDTH + (xp_width - len(xp_text)) // 2,
+        y                = y,
+        bar_width        = bar_width,
+        filled_color     = bar_color_fg,
+        empty_color      = bar_color_bg,
+        light_text_color = colors.BAR_TEXT,
+        dark_text_color  = colors.BAR_TEXT_DARK,
     )
 
 

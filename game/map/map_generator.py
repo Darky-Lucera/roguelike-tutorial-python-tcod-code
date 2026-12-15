@@ -252,4 +252,7 @@ def generate_dungeon(
     dungeon.downstairs_location = stair_pos
     factories.down_stairs.spawn(dungeon, *stair_pos)
 
+    # Part-17. Exercise 2: XP from exploration
+    dungeon.explorable_tiles = int(dungeon.tiles["walkable"].sum())
+
     return dungeon
