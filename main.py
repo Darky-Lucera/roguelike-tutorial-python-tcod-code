@@ -212,8 +212,11 @@ def save_game(state: BaseGameState) -> None:
 
 
 def main() -> None:
-    keys.load_bindings(config.KEYS_PATH)
+    # Part-28. Exercise 1: Key file problems on screen
+    problems = keys.load_bindings(config.KEYS_PATH)
     state: BaseGameState = MainMenuState()
+    if problems:
+        state = PopupMessageState(state, "\n".join(problems), title="keys.toml")
 
     tileset = tcod.tileset.load_tilesheet(
         config.RES_DIR / "curses_12x12.png",
