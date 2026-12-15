@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import random
 from typing import TYPE_CHECKING
 
 from game.data import config
+from game.entities import factories
 from game.map.map_generator import generate_dungeon, generate_final_floor
 
 if TYPE_CHECKING:
     from game.engine import Engine
+    from game.entities.entity import Item
     from game.map.game_map import GameMap
 
 
@@ -38,6 +41,15 @@ class GameWorld:
         self.current_floor         = current_floor
         self.floors: list[GameMap] = []
 
+    def equipment_for_floor(self) -> list[Item]:
+        """The guaranteed equipment whose floor roll matches the current floor."""
+        rng = random.Random(self.seed)
+        return [
+            item
+            for item, (first_floor, last_floor) in factories.equipment_spawns.items()
+            if rng.randint(first_floor, last_floor) == self.current_floor
+        ]
+
     def generate_floor(self) -> None:
         self.current_floor += 1
         map_width, map_height = floor_size(self.current_floor)
@@ -56,6 +68,7 @@ class GameWorld:
                 player        = self.engine.player,
                 seed          = self.seed + self.current_floor,
                 current_floor = self.current_floor,
+                equipment     = self.equipment_for_floor(),
             )
 
         self.engine.game_map = game_map

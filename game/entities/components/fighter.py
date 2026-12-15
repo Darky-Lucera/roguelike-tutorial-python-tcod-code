@@ -48,11 +48,11 @@ class Fighter(ActorComponent):
 
     @property
     def defense(self) -> float:
-        return self.base_defense
+        return self.base_defense + self.entity.equipment.defense_bonus
 
     @property
     def attack(self) -> float:
-        return self.base_strength
+        return self.base_strength + self.entity.equipment.attack_bonus
 
     def die(self, source: Entity | None) -> None:
         leveled_up = False

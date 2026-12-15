@@ -15,6 +15,8 @@ from game.entities.components.consumable import (
     TeleportConsumable,  # Part-11. Exercise 3: Teleport scroll
     TreasureConsumable,
 )
+from game.entities.components.equipment import Equipment
+from game.entities.components.equippable import Equippable
 from game.entities.components.fighter import Fighter
 from game.entities.components.inventory import Inventory
 from game.entities.components.level import Level
@@ -24,6 +26,7 @@ from game.entities.entity import (
     Stairs,
     StairsDirection,
 )
+from game.entities.equipment_type import EquipmentType
 
 if TYPE_CHECKING:
     from game.engine import Engine
@@ -37,6 +40,7 @@ player = Actor(
     # Part-10. Exercise 2: Backpack growing scroll
     inventory       = Inventory(capacity=8, max_capacity=16),
     level           = Level(level_up_base=config.DEFAULT_LEVEL_UP_BASE),
+    equipment       = Equipment(),
 )
 
 orc = Actor(
@@ -48,6 +52,7 @@ orc = Actor(
     # Part-10. Exercise 2: Backpack growing scroll
     inventory       = Inventory(capacity=0, max_capacity=0),
     level           = Level(xp_given=54),
+    equipment       = Equipment(),
 )
 
 troll = Actor(
@@ -66,6 +71,7 @@ troll = Actor(
     # Part-10. Exercise 2: Backpack growing scroll
     inventory       = Inventory(capacity=0, max_capacity=0),
     level           = Level(xp_given=36),
+    equipment       = Equipment(),
 )
 
 # Part-18. Exercise 2: New monster: Ghoul
@@ -77,6 +83,7 @@ ghoul = Actor(
     fighter         = Fighter(hp=14.0, defense=0.0, strength=5.0, lifesteal=0.75),
     inventory       = Inventory(capacity=0, max_capacity=0),
     level           = Level(xp_given=75),
+    equipment       = Equipment(),
 )
 
 ogre = Actor(
@@ -84,17 +91,18 @@ ogre = Actor(
     color           = colors.OGRE,
     name            = "Ogre",
     ai              = HostileEnemy(),
-    fighter         = Fighter(hp=30.0, defense=1.0, strength=6.0),
+    fighter         = Fighter(hp=40.0, defense=2.0, strength=9.0),
     # Part-10. Exercise 2: Backpack growing scroll
     inventory       = Inventory(capacity=0, max_capacity=0),
     level           = Level(xp_given=100),
+    equipment       = Equipment(),
 )
 
 # Spawn weights by floor: (floor_minimum, weight), sorted by floor
 monster_chances = {
     troll: [(1, 80), (6, 50), (9, 40)],
     orc:   [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
-    ogre:  [(7, 15), (9, 30)],
+    ogre:  [(6, 15), (7, 30), (8, 45), (9, 60)],
     ghoul: [(6,  5), (8, 15), (9, 30)],  # Part-18. Exercise 2: New monster: Ghoul
 }
 
@@ -191,6 +199,43 @@ teleport_scroll = Item(
     key        = keys.TELEPORT_SCROLL,      # Part-10. Exercise 4: Item hotkey constants and key_label
 )
 
+# Weapons and armor
+dagger = Item(
+    char       = sprites.DAGGER,
+    color      = colors.DAGGER,
+    name       = "Dagger",
+    equippable = Equippable(equipment_type=EquipmentType.WEAPON, attack_bonus=2.0),
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.DAGGER,
+)
+
+sword = Item(
+    char       = sprites.SWORD,
+    color      = colors.SWORD,
+    name       = "Sword",
+    equippable = Equippable(equipment_type=EquipmentType.WEAPON, attack_bonus=4.0),
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.SWORD,
+)
+
+leather_armor = Item(
+    char       = sprites.LEATHER_ARMOR,
+    color      = colors.LEATHER_ARMOR,
+    name       = "Leather Armor",
+    equippable = Equippable(equipment_type=EquipmentType.ARMOR, defense_bonus=1.0),
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.LEATHER_ARMOR,
+)
+
+chain_mail = Item(
+    char       = sprites.CHAIN_MAIL,
+    color      = colors.CHAIN_MAIL,
+    name       = "Chain Mail",
+    equippable = Equippable(equipment_type=EquipmentType.ARMOR, defense_bonus=3.0),
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.CHAIN_MAIL,
+)
+
 # Spawn weights by floor: (floor_minimum, weight), sorted by floor
 item_chances = {
     health_potion:    [(1, 15)],
@@ -202,6 +247,15 @@ item_chances = {
     lightning_scroll: [(5, 15)],
     teleport_scroll:  [(6, 10)],   # Part-11. Exercise 3: Teleport scroll
     fireball_scroll:  [(7, 15)],
+}
+
+# Guaranteed equipment: each template spawns once per run,
+# on a floor rolled from its (first_floor, last_floor) band
+equipment_spawns = {
+    dagger:        (1, 1),
+    leather_armor: (2, 3),
+    sword:         (4, 5),
+    chain_mail:    (6, 7),
 }
 
 # pickle saves a function by its module and name, so on_pickup callbacks must
@@ -226,10 +280,11 @@ grakh = Actor(
     color           = colors.GRAKH,
     name            = "Grakh",
     ai              = HostileEnemy(),
-    fighter         = Fighter(hp=110.0, defense=5.0, strength=10.0),
+    fighter         = Fighter(hp=150.0, defense=6.0, strength=13.0),
     # Part-10. Exercise 2: Backpack growing scroll
     inventory       = Inventory(capacity=0, max_capacity=0),
     level           = Level(xp_given=500),
+    equipment       = Equipment(),
     drops           = [durum],
 )
 

@@ -13,6 +13,7 @@ from game.entities.components.ai import (
 from game.entities.entity import (
     Actor,  # Part-18. Exercise 4: A guardian that holds its post
     Entity,
+    Item,
 )
 from game.map import tile_types
 from game.map.game_map import GameMap
@@ -272,6 +273,16 @@ def generate_final_floor(
     return dungeon
 
 
+def free_positions(room: RectangularRoom, dungeon: GameMap) -> list[tuple[int, int]]:
+    """Every tile inside the room not occupied by an entity."""
+    return [
+        (x, y)
+        for x in range(room.x1 + 1, room.x2)
+        for y in range(room.y1 + 1, room.y2)
+        if not any(entity.x == x and entity.y == y for entity in dungeon.entities)
+    ]
+
+
 def generate_dungeon(
     room_min_size: int,
     room_max_size: int,
@@ -280,6 +291,7 @@ def generate_dungeon(
     player: Entity,
     seed: int,
     current_floor: int,
+    equipment: list[Item],
 ) -> GameMap:
     """Generate a new dungeon map and place the player."""
     rng = random.Random(seed)
@@ -343,17 +355,19 @@ def generate_dungeon(
     open_diagonal_gaps(dungeon)
 
     last_room = rooms[-1]
-    free = [
-        (x, y)
-        for x in range(last_room.x1 + 1, last_room.x2)
-        for y in range(last_room.y1 + 1, last_room.y2)
-        if not any(e.x == x and e.y == y for e in dungeon.entities)
-    ]
+    free = free_positions(room=last_room, dungeon=dungeon)
 
     stair_pos = rng.choice(free) if free else last_room.center
     dungeon.downstairs_location = stair_pos
     factories.down_stairs.spawn(dungeon, *stair_pos)
     place_stairs_guardian(rng, dungeon, current_floor, free, stair_pos)  # Part-18. Exercise 1: Stairs guardian
+
+    # Guaranteed equipment: the starting room on floor 1, a random room deeper down
+    for item_template in equipment:
+        room = rooms[0] if current_floor == 1 else rng.choice(rooms)
+        free = free_positions(room, dungeon)
+        if free:
+            item_template.spawn(dungeon, *rng.choice(free))
 
     # Part-17. Exercise 2: XP from exploration
     dungeon.explorable_tiles = int(dungeon.tiles["walkable"].sum())

@@ -327,6 +327,7 @@ class TeleportConsumable(Consumable):
 
         consumer.place(x, y, game_map)
         for item in engine.game_map.get_items_at(consumer.x, consumer.y):
-            item.consumable.on_contact(engine=engine, consumer=consumer)
+            if item.consumable is not None:
+                item.consumable.on_contact(engine=engine, consumer=consumer)
         MessageLog.add_message("You teleport!", colors.STATUS_EFFECT_APPLIED)
         self.consume()

@@ -15,6 +15,7 @@ from game.actions import (
     AreaTargetRequest,
     BumpAction,
     DropItem,
+    EquipAction,
     EscapeAction,
     ItemAction,
     PickupAction,
@@ -448,6 +449,12 @@ class GameState(BaseGameState):
         MessageLog.add_message("Game saved.")
 
     def use_item(self, item: Item) -> Action | BaseGameState | None:
+        if item.equippable:
+            return EquipAction(item=item)
+
+        if item.consumable is None:
+            return None
+
         request = item.consumable.get_action(self.engine.player, self.engine)
         if not isinstance(request, TargetRequest):
             return request
