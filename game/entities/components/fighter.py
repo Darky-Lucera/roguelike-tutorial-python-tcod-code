@@ -5,11 +5,12 @@ from typing import TYPE_CHECKING
 from game import dice
 from game.data import colors, config, sprites
 from game.entities.components.base_component import ActorComponent
+from game.entities.entity import Actor
 from game.entities.render_order import RenderOrder
 from game.message_log import MessageLog
 
 if TYPE_CHECKING:
-    from game.entities.entity import Actor
+    from game.entities.entity import Entity
 
 
 class Fighter(ActorComponent):
@@ -18,7 +19,7 @@ class Fighter(ActorComponent):
         self,
         hp: float,
         defense: float,
-        attack: float,
+        strength: float,
         # Part-7. Exercise 2: Combat effect: critical hits
         critical_chance: float     = config.DEFAULT_CRITICAL_CHANCE,
         critical_multiplier: float = config.DEFAULT_CRITICAL_MULTIPLIER,
@@ -27,8 +28,8 @@ class Fighter(ActorComponent):
     ) -> None:
         self.max_hp              = float(hp)
         self._hp: float          = float(hp)
-        self.defense             = float(defense)
-        self.attack              = float(attack)
+        self.base_defense        = float(defense)
+        self.base_strength       = float(strength)
         self.critical_chance     = float(critical_chance)
         self.critical_multiplier = float(critical_multiplier)
         self.flee_threshold      = float(flee_threshold)
@@ -37,22 +38,28 @@ class Fighter(ActorComponent):
     def hp(self) -> float:
         return self._hp
 
-    @hp.setter
-    def hp(self, value: float) -> None:
-        self._hp = max(0.0, min(value, self.max_hp))
-        if self._hp == 0:
-            self.die()
+    @property
+    def defense(self) -> float:
+        return self.base_defense
 
-    def die(self) -> None:
+    @property
+    def attack(self) -> float:
+        return self.base_strength
+
+    def die(self, source: Entity | None) -> None:
+        leveled_up = False
         if self.entity.ai is None:
             death_message = "You died!"
             death_message_color = colors.PLAYER_DEATH
-
         else:
             death_message = f"The {self.entity.name} is dead!"
             death_message_color = colors.ENEMY_DEATH
+            if isinstance(source, Actor) and source.ai is None:
+                leveled_up = source.level.add_xp(self.entity.level.xp_given)
 
         MessageLog.add_message(death_message, death_message_color)
+        if leveled_up:
+            MessageLog.add_message("You feel your experience grow!", colors.LEVEL_UP)
 
         self.entity.char            = sprites.CORPSE
         self.entity.color           = colors.CORPSE
@@ -60,20 +67,25 @@ class Fighter(ActorComponent):
         self.entity.ai              = None
         self.entity.render_order    = RenderOrder.CORPSE
 
+    # only heal and take_damage can write to self._hp
     def heal(self, amount: float) -> float:
         if self.hp == self.max_hp:
             return 0.0
 
-        new_hp_value = self._hp + amount
+        new_hp_value = self.hp + amount
         new_hp_value = min(new_hp_value, self.max_hp)
 
-        recovered = new_hp_value - self._hp
-        self.hp = new_hp_value
+        recovered    = new_hp_value - self.hp
+        self._hp     = new_hp_value
 
         return recovered
 
-    def take_damage(self, amount: float) -> None:
-        self.hp -= amount
+    # only heal and take_damage can write to self._hp
+    def take_damage(self, amount: float, source: Entity) -> None:
+        self._hp = max(0.0, min(self.hp - amount, self.max_hp))
+
+        if self.hp == 0:
+            self.die(source)
 
     # Part-7. Exercise 3: Flee behavior
     def should_flee(self) -> bool:
@@ -97,4 +109,4 @@ class Fighter(ActorComponent):
             MessageLog.add_message("Critical hit!", attack_color)
 
         MessageLog.add_message(f"{attack_msg} for {damage:.1f} hit points.", attack_color)
-        target.fighter.take_damage(damage)
+        target.fighter.take_damage(damage, source=self.entity)

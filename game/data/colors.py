@@ -80,6 +80,7 @@ ENEMY_DEATH         = Color(255, 160,  48)
 BLOCKED             = Color(160, 168, 184)
 ENEMY_FLEE          = Color(192, 224, 112)
 HEALTH_RECOVERED    = Color(  0, 255,   0)
+LEVEL_UP            = Color(0xFF, 0xFF, 0x00)
 
 # Stairs message colors
 DESCEND             = Color(0x9F, 0x3F, 0xFF)
@@ -149,3 +150,15 @@ POPUP_BG    = Color( 14,  18,  26)
 POPUP_TITLE = Color(255, 245, 160)
 POPUP_TEXT  = Color(232, 240, 255)
 POPUP_DIM   = Color(160, 176, 200)
+
+# Level-up menu colors
+LEVEL_UP_MENU_FRAME    = Color( 32, 255, 255)
+LEVEL_UP_MENU_BG       = Color(  6,  34,  42)
+LEVEL_UP_MENU_ACCENT   = Color( 32, 160, 160)
+LEVEL_UP_MENU_ROW_BG   = Color( 10,  54,  64)
+LEVEL_UP_MENU_TITLE    = Color(255, 245, 160)
+LEVEL_UP_MENU_CONGRATS = Color(255, 215,  96)
+LEVEL_UP_MENU_TEXT     = Color(232, 255, 255)
+LEVEL_UP_MENU_DIM      = Color(168, 216, 216)
+LEVEL_UP_MENU_BONUS    = Color(128, 255, 208)
+LEVEL_UP_MENU_KEY      = BLACK
