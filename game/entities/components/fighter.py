@@ -11,6 +11,7 @@ from game.map.game_map import GameMap
 from game.message_log import MessageLog
 
 if TYPE_CHECKING:
+    from game.data.achievements import Achievement  # Part-20. Exercise 4: Achievements
     from game.entities.entity import Entity
 
 
@@ -105,18 +106,26 @@ class Fighter(ActorComponent):
 
         if self.hp == 0:
             # die() changes the glyph and color that record_kill() saves, so record the kill first
+            unlocked: list[Achievement] = []  # Part-20. Exercise 4: Achievements
             if (
                 isinstance(source, Actor)
                 and source is not self.entity
                 and source.run_stats is not None
             ):
-                source.run_stats.record_kill(self.entity)
+                unlocked = source.run_stats.record_kill(self.entity)
             if self.entity.run_stats is not None:
                 if source is self.entity:
                     self.entity.run_stats.killed_by = "your own hand"
                 else:
                     self.entity.run_stats.killed_by = f"the {source.name}"
             self.die(source)
+
+            # Part-20. Exercise 4: Achievements
+            for achievement in unlocked:
+                MessageLog.add_message(
+                    f"Achievement unlocked: {achievement.title}!",
+                    colors.ACHIEVEMENT,
+                )
 
     # Part-18. Exercise 3: The regenerating troll
     def regenerate(self) -> None:

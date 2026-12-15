@@ -95,6 +95,7 @@ ASCEND              = Color(0x9F, 0x9F, 0xFF)
 # UI colors
 HUD_BG              = Color( 15,  15,  63)
 WELCOME_TEXT        = Color( 32, 160, 255)
+ACHIEVEMENT         = Color(224, 160, 255)  # Part-20. Exercise 4: Achievements
 BAR_TEXT            = WHITE
 BAR_TEXT_DARK       = BLACK
 HP_BAR_FILLED       = Color(  0,  96,   0)
@@ -134,6 +135,7 @@ GAME_OVER_DIM       = Color(216, 144, 144)
 GAME_OVER_ACCENT    = Color(160,  32,  32)  # Part-13. Exercise 1: Return to main menu on death
 GAME_OVER_ROW_BG    = Color( 64,  12,  16)
 GAME_OVER_KILL_BAR  = Color(112,  26,  34)
+NEW_RECORD          = Color(255, 215,  96)  # Part-20. Exercise 3: New records
 
 # Victory screen colors
 VICTORY_FRAME       = Color(255, 210,  80)

@@ -24,6 +24,14 @@ from game.actions import (
 )
 from game.data import colors, config, keys
 from game.data.colors import Color
+from game.graveyard import (  # Part-20. Exercise 1: Graveyard
+    RunRecord,
+    best_runs,  # Part-20. Exercise 2: Hall of fame
+    load_runs,
+    make_record,
+    new_records,  # Part-20. Exercise 3: New records
+    save_runs,
+)
 from game.message_log import MessageLog
 from game.morgue import describe_outcome, summary_rows, write_morgue
 from game.setup_game import load_game, new_game
@@ -209,12 +217,19 @@ class PopupMessageState(BaseGameState):
         return self.parent
 
 
+# Part-20. Exercise 2: Hall of fame
+def _hall_of_fame_line(rank: int, run: RunRecord) -> str:
+    return f"{rank}. {run['outcome']:<32} {run['kills']:>4} kills  {run['date']}"
+
+
 class MainMenuState(BaseGameState):
     """Renders the main menu and handles its options."""
 
     def __init__(self, author: str = "by caragones") -> None:
         self.author = author
         self._bg = Image.from_file(config.RES_DIR / "menu_background.png")
+        # Part-20. Exercise 2: Hall of fame
+        self.best_runs = best_runs(load_runs(), config.HALL_OF_FAME_SIZE)
 
     def on_render(self, console: tcod.console.Console) -> None:
         # Draw the main menu background image
@@ -277,6 +292,10 @@ class MainMenuState(BaseGameState):
                 fg = fg,
             )
 
+        # Part-20. Exercise 2: Hall of fame
+        if self.best_runs:
+            self._render_hall_of_fame(console, y + height + 3)
+
         # Draw the author credit in the bottom-right corner
         console.print(
             console.width - 2,
@@ -285,6 +304,41 @@ class MainMenuState(BaseGameState):
             fg        = colors.MENU_DIM,
             alignment = tcod.constants.RIGHT,
         )
+
+    # Part-20. Exercise 2: Hall of fame
+    def _render_hall_of_fame(self, console: tcod.console.Console, y: int) -> None:
+        lines = [_hall_of_fame_line(rank, run) for rank, run in enumerate(self.best_runs, start=1)]
+
+        title  = " HALL OF FAME "
+        width  = max(len(title) + 4, max(len(line) for line in lines) + 6)
+        height = len(lines) + 4
+        x      = (console.width - width) // 2
+
+        _draw_panel(
+            console,
+            x,
+            y,
+            width,
+            height,
+            colors.MENU_ACCENT,
+            colors.MENU_ROW_BG,
+            shadow = False,
+        )
+        console.print(
+            x    = x + (width - len(title)) // 2,
+            y    = y,
+            text = title,
+            fg   = colors.MENU_TITLE,
+            bg   = colors.MENU_BG,
+        )
+
+        for i, (line, run) in enumerate(zip(lines, self.best_runs, strict=True)):
+            console.print(
+                x    = x + 3,
+                y    = y + 2 + i,
+                text = line,
+                fg   = colors.VICTORY_FRAME if run["won"] else colors.MENU_TEXT,
+            )
 
     def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
         key = event.sym
@@ -477,6 +531,11 @@ class GameOverState(GameState):
     CARD_WIDTH   = 21
     CARD_GAP     = 2
 
+    # Part-20. Exercise 3: New records
+    def __init__(self, engine: Engine) -> None:
+        super().__init__(engine)
+        self.new_records: list[str] = []
+
     def on_enter(self) -> None:
         try:
             config.SAVE_PATH.unlink(missing_ok=True)
@@ -490,6 +549,15 @@ class GameOverState(GameState):
             logger.exception("Failed to write the morgue file.")
         else:
             MessageLog.add_message(f"Morgue file saved as {path.name}.")
+
+        # Part-20. Exercise 1: Graveyard
+        try:
+            runs   = load_runs()
+            record = make_record(self.engine)
+            self.new_records = new_records(record, runs)  # Part-20. Exercise 3: New records
+            save_runs([*runs, record])
+        except OSError:
+            logger.exception("Failed to update the graveyard.")
 
     def on_render(self, console: tcod.console.Console) -> None:
         super().on_render(console)
@@ -505,6 +573,8 @@ class GameOverState(GameState):
         hint_key  = keys.QUIT.label
         hint_text = "Return to menu"
         hint      = f"{hint_key} {hint_text}"
+        # Part-20. Exercise 3: New records
+        records   = f"New record: {', '.join(self.new_records)}!" if self.new_records else ""
 
         stat_rows   = summary_rows(self.engine)
         kills       = self.engine.run_stats.kills.most_common()
@@ -516,9 +586,13 @@ class GameOverState(GameState):
             len(message) + 6,
             len(outcome) + 6,
             len(hint) + 6,
+            len(records) + 6,  # Part-20. Exercise 3: New records
             cards_width + 6,
         )
         height  = card_height + 9
+        # Part-20. Exercise 3: New records
+        if records:
+            height += 1
         x = (console.width  - width)  // 2
         y = (console.height - height) // 2
 
@@ -551,12 +625,24 @@ class GameOverState(GameState):
             alignment = tcod.constants.CENTER,
         )
 
+        cards_y = y + 5
+        # Part-20. Exercise 3: New records
+        if records:
+            console.print(
+                x         = console.width // 2,
+                y         = y + 4,
+                text      = records,
+                fg        = colors.NEW_RECORD,
+                alignment = tcod.constants.CENTER,
+            )
+            cards_y += 1
+
         cards_x = x + (width - cards_width) // 2
-        self._render_stats_card(console, cards_x, y + 5, card_height, stat_rows)
+        self._render_stats_card(console, cards_x, cards_y, card_height, stat_rows)
         self._render_kills_card(
             console,
             cards_x + self.CARD_WIDTH + self.CARD_GAP,
-            y + 5,
+            cards_y,
             card_height,
             kills,
         )
