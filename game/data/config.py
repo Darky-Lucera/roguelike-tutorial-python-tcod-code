@@ -31,6 +31,9 @@ assert VIEW_WIDTH <= SCREEN_WIDTH and VIEW_HEIGHT + HUD_HEIGHT <= SCREEN_HEIGHT,
     "the view and the HUD panel must fit on the screen"
 )
 
+# Part-21. Exercise 1: Scroll margins
+SCROLL_MARGIN = 10  # at least FOV_RADIUS, so that everything the player sees is on screen
+
 # Map generation
 FIRST_FLOOR_WIDTH     = 60
 FIRST_FLOOR_HEIGHT    = 30
