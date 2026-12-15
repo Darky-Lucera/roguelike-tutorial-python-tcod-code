@@ -3,6 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
+from game.animations import Animations, Flash
 from game.data import colors, config
 from game.data.keys import key_label
 from game.entities.entity import Actor, Item, StairsDirection
@@ -87,6 +88,20 @@ class MeleeAction(ActionWithDirection):
             return
 
         entity.fighter.melee_attack(target)
+
+        if entity is engine.player:
+            color = colors.PLAYER_ATTACK_FLASH
+        else:
+            color = colors.ENEMY_ATTACK_FLASH
+
+        Animations.add(
+            Flash(
+                x     = target.x,
+                y     = target.y,
+                color = color,
+            ),
+            engine.game_map,
+        )
 
 
 class BumpAction(ActionWithDirection):

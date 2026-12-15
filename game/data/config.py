@@ -66,6 +66,7 @@ MEMORY_DURATION = 10
 FRAME_TIME               = 1 / 60  # seconds between frames while animating
 PROJECTILE_SPEED         = 20.0    # tiles per second
 PROJECTILE_MAX_DURATION  = 0.33    # seconds
+FLASH_DURATION           = 0.15    # seconds
 ANIMATION_STAGGER        = 0.05    # seconds between the starts of two animations
 ANIMATION_DURATION_SCALE = 1.0     # 0.0 resolves every animation at once
 

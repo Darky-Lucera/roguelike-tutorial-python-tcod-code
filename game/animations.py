@@ -4,6 +4,7 @@ import math
 from collections.abc import Callable
 from typing import TYPE_CHECKING, ClassVar
 
+import numpy as np
 import tcod.los
 from tcod.console import Console
 
@@ -103,6 +104,57 @@ class Projectile(Animation):
             if game_map.visible[x, y]:
                 char = self.char or _projectile_char(x - previous_x, y - previous_y)
                 console.print(x, y, char, fg=self.color)
+
+
+class Flash(Animation):
+    """A color on the background of one tile that fades away."""
+
+    def __init__(
+        self,
+        x: int,
+        y: int,
+        color: Color,
+        on_finish: Callable[[], None] | None = None,
+    ) -> None:
+        super().__init__(duration=config.FLASH_DURATION, on_finish=on_finish)
+        self.x     = x
+        self.y     = y
+        self.color = color
+
+    def is_visible(self, game_map: GameMap) -> bool:
+        return bool(game_map.visible[self.x, self.y])
+
+    def render(self, console: Console, game_map: GameMap) -> None:
+        if not game_map.visible[self.x, self.y]:
+            return
+
+        alpha = 1.0 - self.progress
+        background = console.rgb["bg"][self.x, self.y]
+        background[:] = background * (1.0 - alpha) + np.asarray(self.color) * alpha
+
+
+class Explosion(Animation):
+    """A flash on many tiles at once, stronger where the weight is higher."""
+
+    def __init__(
+        self,
+        weights: np.ndarray,
+        color: Color,
+        on_finish: Callable[[], None] | None = None,
+    ) -> None:
+        super().__init__(duration=config.FLASH_DURATION, on_finish=on_finish)
+        self.weights = weights
+        self.color   = color
+
+    def is_visible(self, game_map: GameMap) -> bool:
+        return bool(np.any((self.weights > 0.0) & game_map.visible))
+
+    def render(self, console: Console, game_map: GameMap) -> None:
+        width, height = self.weights.shape
+        alpha = self.weights * game_map.visible * (1.0 - self.progress)
+        alpha = alpha[..., np.newaxis]
+        background = console.rgb["bg"][0:width, 0:height]
+        background[:] = background * (1.0 - alpha) + np.asarray(self.color) * alpha
 
 
 class Animations:
