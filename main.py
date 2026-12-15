@@ -89,6 +89,38 @@ def fit_window(context: tcod.context.Context, tileset: tcod.tileset.Tileset) -> 
     return zoom
 
 
+# Part-22. Exercise 1: Remember the zoom
+def load_zoom() -> float | None:
+    """Return the zoom saved by the last run, or None if there is no usable one."""
+    if not config.ZOOM_PATH.exists():
+        return None
+
+    try:
+        text  = config.ZOOM_PATH.read_text(encoding="utf-8-sig", errors="replace")
+        steps = math.floor(float(text) / config.ZOOM_STEP)
+
+    except (OSError, ValueError, OverflowError) as ex:
+        logger.warning("Could not read the zoom from %s: %s", config.ZOOM_PATH, ex)
+        return None
+
+    zoom = steps * config.ZOOM_STEP
+    if zoom < config.ZOOM_MIN:
+        logger.warning("%s: %s is smaller than the smallest zoom, ignored.", config.ZOOM_PATH, zoom)
+        return None
+
+    return zoom
+
+
+# Part-22. Exercise 1: Remember the zoom
+def save_zoom(zoom: float) -> None:
+    try:
+        config.ZOOM_PATH.parent.mkdir(parents=True, exist_ok=True)
+        config.ZOOM_PATH.write_text(f"{zoom}\n", encoding="utf-8")
+
+    except OSError:
+        logger.exception("Could not save the zoom.")
+
+
 def run(
     state: BaseGameState,
     context: tcod.context.Context,
@@ -96,7 +128,14 @@ def run(
     on_exit: Callable[[BaseGameState], None] | None = None,
 ) -> None:
     """Drive the game state machine until SystemExit. Calls on_exit(state) before re-raising."""
-    preferred_zoom = fit_window(context, tileset)
+    default_zoom   = fit_window(context, tileset)  # Part-22. Exercise 2: Reset the zoom
+    preferred_zoom = default_zoom
+
+    # Part-22. Exercise 1: Remember the zoom
+    saved_zoom = load_zoom()
+    if saved_zoom is not None:
+        preferred_zoom = saved_zoom
+
     zoom           = min(preferred_zoom, max_zoom(context, tileset))
     console        = new_console(context, zoom)
     try:
@@ -112,6 +151,17 @@ def run(
                     console = new_console(context, zoom)
                     continue
 
+                # Part-22. Exercise 2: Reset the zoom
+                if (
+                    isinstance(event, tcod.event.KeyDown)
+                    and event.mod & keys.ZOOM_MODIFIER
+                    and event.sym in keys.ZOOM_RESET
+                ):
+                    preferred_zoom = default_zoom
+                    zoom           = min(preferred_zoom, max_zoom(context, tileset))
+                    console        = new_console(context, zoom)
+                    continue
+
                 change = zoom_change(event)
                 if change:
                     preferred_zoom = max(config.ZOOM_MIN, min(zoom + change, max_zoom(context, tileset)))
@@ -122,6 +172,7 @@ def run(
                 state = state.handle_events(event)
 
     except SystemExit:
+        save_zoom(preferred_zoom)  # Part-22. Exercise 1: Remember the zoom
         if on_exit is not None:
             on_exit(state)
         raise
