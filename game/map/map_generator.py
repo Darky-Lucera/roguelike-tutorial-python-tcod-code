@@ -364,7 +364,8 @@ def generate_dungeon(
 
     # Guaranteed equipment: the starting room on floor 1, a random room deeper down
     for item_template in equipment:
-        room = rooms[0] if current_floor == 1 else rng.choice(rooms)
+        # Part-23. Exercise 1: Place guaranteed equipment away from the arrival room
+        room = rooms[0] if current_floor == 1 else rng.choice(rooms[1:] or rooms)
         free = free_positions(room, dungeon)
         if free:
             item_template.spawn(dungeon, *rng.choice(free))
