@@ -94,6 +94,11 @@ EXIT     = Command([tcod.event.KeySym.ESCAPE], "Close the menu or cancel targeti
 CURSOR_FAST   = tcod.event.Modifier.LSHIFT | tcod.event.Modifier.RSHIFT  # x5
 CURSOR_FASTER = tcod.event.Modifier.LCTRL  | tcod.event.Modifier.RCTRL   # x10
 
+# Window zoom: Ctrl and one of these keys, on every screen
+ZOOM_MODIFIER = tcod.event.Modifier.LCTRL | tcod.event.Modifier.RCTRL
+ZOOM_IN  = (tcod.event.KeySym.PLUS, tcod.event.KeySym.EQUALS, tcod.event.KeySym.KP_PLUS)
+ZOOM_OUT = (tcod.event.KeySym.MINUS, tcod.event.KeySym.KP_MINUS)
+
 HELP_SECTIONS = {
     "Movement": [
         MOVE_UP, MOVE_DOWN, MOVE_LEFT, MOVE_RIGHT,
@@ -109,6 +114,11 @@ TARGETING_HELP = [SELECT, EXIT]
 TARGETING_MODIFIERS = [
     ("[ Shift ] + move", "Move the cursor 5 tiles"),
     ("[ Ctrl ] + move",  "Move the cursor 10 tiles"),
+]
+
+WINDOW_HELP = [
+    ("[ Ctrl ] + [ + ]", "Zoom in"),
+    ("[ Ctrl ] + [ - ]", "Zoom out"),
 ]
 
 # Part-10. Exercise 4: Item hotkey constants and key_label

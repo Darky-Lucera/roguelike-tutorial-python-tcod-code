@@ -11,25 +11,18 @@ MORGUE_DIR = SAVE_DIR / "morgue"
 GRAVEYARD_PATH = SAVE_DIR / "graveyard.json"  # Part-20. Exercise 1: Graveyard
 
 # Screen / window
-SCREEN_WIDTH  = 80
+SCREEN_WIDTH  = 80  # the smallest console: a larger window shows more tiles
 SCREEN_HEIGHT = 50
 TITLE         = "Roguelike Tutorial"
 VERSION       = "0.1.0"
 APP_ID        = "com.tutorial.roguelike"
+ZOOM_STEP     = 0.25
+ZOOM_MIN      = 0.75
 
 # HUD layout
 HUD_HEIGHT     = 6
-HUD_Y          = SCREEN_HEIGHT - HUD_HEIGHT  # the first row of the panel
 BAR_WIDTH      = 24
 XP_LEVEL_WIDTH = 4  # Part-17. Exercise 1: XP display
-
-# Camera: the part of the screen that shows the map
-VIEW_WIDTH  = SCREEN_WIDTH
-VIEW_HEIGHT = SCREEN_HEIGHT - HUD_HEIGHT
-
-assert VIEW_WIDTH <= SCREEN_WIDTH and VIEW_HEIGHT + HUD_HEIGHT <= SCREEN_HEIGHT, (
-    "the view and the HUD panel must fit on the screen"
-)
 
 # Part-21. Exercise 1: Scroll margins
 SCROLL_MARGIN = 10  # at least FOV_RADIUS, so that everything the player sees is on screen

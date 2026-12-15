@@ -47,7 +47,7 @@ class Engine:
 
         self.mouse_location: tuple[int, int] = (0, 0)         # on the map
         self.mouse_screen_location: tuple[int, int] = (0, 0)  # on the screen
-        self.camera = Camera(config.VIEW_WIDTH, config.VIEW_HEIGHT)
+        self.camera = Camera(0, 0)  # GameState.on_render() gives it the size of the view
 
         # Part-4. Exercise 1: Variable torch radius
         self.fov_radius = fov_radius
@@ -185,24 +185,27 @@ class Engine:
             self.update_mouse_location(self.mouse_screen_location)
 
     def render_hud(self, console: Console) -> None:
-        hud.render_panel(console=console)
+        hud_y = console.height - config.HUD_HEIGHT
+        hud.render_panel(console=console, y=hud_y)
 
         MessageLog.render(
             console = console,
             x       = config.BAR_WIDTH + 1,
-            y       = config.HUD_Y + 1,
+            y       = hud_y + 1,
             width   = 40,
             height  = config.HUD_HEIGHT - 1,
         )
 
         hud.render_bar(
             console       = console,
+            y             = hud_y + 1,
             current_value = self.player.fighter.hp,
             maximum_value = self.player.fighter.max_hp,
         )
 
         hud.render_xp_bar(
             console          = console,
+            y                = hud_y + 2,
             current_xp       = self.player.level.current_xp,
             xp_to_next_level = self.player.level.xp_to_next_level,
             current_level    = self.player.level.current_level,
@@ -210,18 +213,20 @@ class Engine:
 
         hud.render_gold(
             console = console,
+            y       = hud_y,
             gold    = self.player.inventory.gold,
         )
 
         hud.render_dungeon_level(
             console       = console,
+            y             = hud_y,
             dungeon_floor = self.game_world.current_floor,
         )
 
         hud.render_names_at_mouse_location(
             console        = console,
             x              = config.BAR_WIDTH + 1,
-            y              = config.HUD_Y,
+            y              = hud_y,
             mouse_location = self.mouse_location,
             game_map       = self.game_map,
         )
