@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import tcod.constants
+import tcod.map
+
 from game import dice
 from game.actions import (
     AreaTargetRequest,
@@ -9,7 +12,7 @@ from game.actions import (
     TargetRequest,
 )
 from game.animations import Animations, Explosion, Flash, Projectile
-from game.data import colors, sprites
+from game.data import colors, config, sprites
 from game.entities.components.ai import ConfusedEnemy
 from game.entities.components.base_component import ItemComponent
 from game.entities.components.inventory import Inventory
@@ -22,6 +25,23 @@ if TYPE_CHECKING:
     from game.actions import Action
     from game.engine import Engine
     from game.entities.entity import Actor
+
+
+# Part-26. Exercise 1: Light beyond the radius
+def light_up(engine: Engine, x: int, y: int) -> None:
+    """Mark as explored every tile that a light at (x, y) reaches."""
+    game_map = engine.game_map
+    lit = tcod.map.compute_fov(
+        game_map.tiles["transparent"],
+        (x, y),
+        radius    = config.SPELL_LIGHT_RADIUS,
+        algorithm = tcod.constants.FOV_SHADOW,
+    )
+    game_map.explored |= lit
+
+    # Part-4. Exercise 4: Fading memory
+    if engine.fading_memory:
+        game_map.memory[lit] = engine.memory_duration
 
 
 class Consumable(ItemComponent):
@@ -162,6 +182,7 @@ class LightningDamageConsumable(Consumable):
         )
 
     def flash(self, engine: Engine, target: Actor, consumer: Actor) -> None:
+        light_up(engine, target.x, target.y)  # Part-26. Exercise 1: Light beyond the radius
         Animations.add(
             Flash(
                 x         = target.x,
@@ -291,6 +312,7 @@ class FireballDamageConsumable(Consumable):
         )
 
     def explode(self, engine: Engine, center: tuple[int, int], consumer: Actor) -> None:
+        light_up(engine, *center)  # Part-26. Exercise 1: Light beyond the radius
         weights = engine.game_map.get_aoe_weights_in_radius(*center, self.radius)
         Animations.add(
             Explosion(

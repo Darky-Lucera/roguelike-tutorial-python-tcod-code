@@ -62,6 +62,9 @@ FOV_RADIUS = 10  # Part-4. Exercise 1: Variable torch radius
 FADING_MEMORY   = False
 MEMORY_DURATION = 10
 
+# Part-26. Exercise 1: Light beyond the radius
+SPELL_LIGHT_RADIUS = 6
+
 # Animations
 FRAME_TIME               = 1 / 60  # seconds between frames while animating
 PROJECTILE_SPEED         = 20.0    # tiles per second
