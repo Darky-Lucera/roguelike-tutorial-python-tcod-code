@@ -5,6 +5,7 @@ from collections.abc import Iterator
 
 import tcod
 
+from game.data import config
 from game.entities import factories
 from game.entities.entity import Entity
 from game.map import tile_types
@@ -98,44 +99,77 @@ def tunnel_between(
         yield x, y
 
 
+def get_value_for_floor(
+    values_by_floor: list[tuple[int, int]],
+    floor: int,
+) -> int:
+    """Return the value of the last entry at or below the given floor."""
+    current_value = 0
+    for floor_minimum, value in values_by_floor:
+        if floor_minimum > floor:
+            break
+
+        current_value = value
+
+    return current_value
+
+
+def get_entities_at_random[T](
+    rng: random.Random,
+    weighted_chances_by_floor: dict[T, list[tuple[int, int]]],
+    number_of_entities: int,
+    floor: int,
+) -> list[T]:
+    """Pick random entities using the weights for the given floor."""
+    entity_weighted_chances: dict[T, int] = {}
+    for entity, values in weighted_chances_by_floor.items():
+        weight = get_value_for_floor(values, floor)
+        if weight > 0:
+            entity_weighted_chances[entity] = weight
+
+    if not entity_weighted_chances:
+        return []
+
+    entities = list(entity_weighted_chances.keys())
+    weights  = list(entity_weighted_chances.values())
+
+    return rng.choices(entities, weights=weights, k=number_of_entities)
+
+
 def place_entities(
     rng: random.Random,
     room: RectangularRoom,
     dungeon: GameMap,
-    min_monsters: int,
-    max_monsters: int,
-    min_items: int,
-    max_items: int,
+    current_floor: int,
 ) -> None:
-    number_of_monsters = rng.randint(min_monsters, max_monsters)
-    number_of_items    = rng.randint(min_items, max_items)
+    number_of_monsters = rng.randint(
+        get_value_for_floor(config.MIN_MONSTERS_BY_FLOOR, current_floor),
+        get_value_for_floor(config.MAX_MONSTERS_BY_FLOOR, current_floor),
+    )
+    number_of_items = rng.randint(
+        get_value_for_floor(config.MIN_ITEMS_BY_FLOOR, current_floor),
+        get_value_for_floor(config.MAX_ITEMS_BY_FLOOR, current_floor),
+    )
 
-    # Part-5. Exercise 2: Weighted monster table
-    monster_templates, monster_weights = zip(*factories.monster_chances)
-    item_templates, item_weights       = zip(*factories.item_chances)
+    monsters = get_entities_at_random(
+        rng,
+        factories.monster_chances,
+        number_of_monsters,
+        current_floor,
+    )
+    items = get_entities_at_random(
+        rng,
+        factories.item_chances,
+        number_of_items,
+        current_floor,
+    )
 
-    for _ in range(number_of_monsters):
+    for entity in monsters + items:
         x = rng.randint(room.x1 + 1, room.x2 - 1)
         y = rng.randint(room.y1 + 1, room.y2 - 1)
 
-        if not any(entity.x == x and entity.y == y for entity in dungeon.entities):
-            monsters = rng.choices(
-                monster_templates,
-                weights = monster_weights,
-                k       = 1,
-            )
-            monsters[0].spawn(dungeon, x, y)
-
-    for _ in range(number_of_items):
-        x = rng.randint(room.x1 + 1, room.x2 - 1)
-        y = rng.randint(room.y1 + 1, room.y2 - 1)
-        if not any(entity.x == x and entity.y == y for entity in dungeon.entities):
-            items = rng.choices(
-                item_templates,
-                weights = item_weights,
-                k       = 1,
-            )
-            items[0].spawn(dungeon, x, y)
+        if not any(e.x == x and e.y == y for e in dungeon.entities):
+            entity.spawn(dungeon, x, y)
 
 
 def open_diagonal_gaps(dungeon: GameMap) -> None:
@@ -159,15 +193,10 @@ def open_diagonal_gaps(dungeon: GameMap) -> None:
 
 
 def generate_dungeon(
-    max_rooms: int,
     room_min_size: int,
     room_max_size: int,
     map_width: int,
     map_height: int,
-    min_monsters_per_room: int,
-    max_monsters_per_room: int,
-    min_items_per_room: int,
-    max_items_per_room: int,
     player: Entity,
     seed: int,
     current_floor: int,
@@ -179,6 +208,7 @@ def generate_dungeon(
 
     rooms: list[RectangularRoom] = []
 
+    max_rooms = get_value_for_floor(config.MAX_ROOMS_BY_FLOOR, current_floor)
     max_room_attempts = max_rooms * 2
     for _ in range(max_room_attempts):
         room_width  = rng.randint(room_min_size, room_max_size)
@@ -224,15 +254,7 @@ def generate_dungeon(
                 dungeon.tiles[x, y] = tile_types.floor
                 dungeon.mapped_tiles[x-1:x+2, y-1:y+2] = True  # Part-11. Exercise 1: Scroll of mapping
 
-            place_entities(
-                rng,
-                new_room,
-                dungeon,
-                min_monsters_per_room,
-                max_monsters_per_room,
-                min_items_per_room,
-                max_items_per_room,
-            )
+            place_entities(rng, new_room, dungeon, current_floor)
 
         rooms.append(new_room)
         if len(rooms) >= max_rooms:

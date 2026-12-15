@@ -31,6 +31,7 @@ BLACK               = Color(  0,   0,   0)
 PLAYER              = Color(255, 255, 255)
 ORC                 = Color( 63, 127,  63)
 TROLL               = Color(  0, 127,   0)
+OGRE                = Color(130, 110,  70)
 
 CORPSE              = Color(191,   0,   0)
 

@@ -24,13 +24,15 @@ XP_LEVEL_WIDTH = 4  # Part-17. Exercise 1: XP display
 # Map generation
 MAP_WIDTH             = 80
 MAP_HEIGHT            = 44
-MAX_ROOMS             = 30
 ROOM_MIN_SIZE         = 7
 ROOM_MAX_SIZE         = 12
-MIN_MONSTERS_PER_ROOM = 0
-MAX_MONSTERS_PER_ROOM = 2
-MIN_ITEMS_PER_ROOM    = 0
-MAX_ITEMS_PER_ROOM    = 2
+
+# Limits by floor: (floor_minimum, value), sorted by floor
+MAX_ROOMS_BY_FLOOR    = [(1, 6), (2, 8), (3, 11), (5, 30)]
+MIN_MONSTERS_BY_FLOOR = [(1, 0)]
+MAX_MONSTERS_BY_FLOOR = [(1, 2), (3, 3), (5, 4), (7, 6)]
+MIN_ITEMS_BY_FLOOR    = [(1, 0)]
+MAX_ITEMS_BY_FLOOR    = [(1, 1), (7, 2)]
 
 # Field of view
 FOV_RADIUS = 10  # Part-4. Exercise 1: Variable torch radius
