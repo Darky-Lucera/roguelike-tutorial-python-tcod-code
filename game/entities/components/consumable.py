@@ -222,7 +222,7 @@ class FireballDamageConsumable(Consumable):
         x, y = target_pos
         target_area = engine.game_map.get_aoe_weights_in_radius(x, y, self.radius)
         targets_hit = False
-        for actor in engine.game_map.actors:
+        for actor in list(engine.game_map.actors):
             weight = float(target_area[actor.x, actor.y])
             if weight > 0.0:
                 damage = self.damage * weight

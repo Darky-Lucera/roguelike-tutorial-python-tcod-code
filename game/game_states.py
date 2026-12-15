@@ -1,3 +1,4 @@
+# pylint: disable=too-many-lines
 from __future__ import annotations
 
 import logging
@@ -349,6 +350,11 @@ class GameState(BaseGameState):
             new_state.on_enter()
             return new_state
 
+        if self.engine.won:
+            new_state = VictoryState(self.engine)
+            new_state.on_enter()
+            return new_state
+
         # Part-16. Exercise 1: Autosave on a new floor
         if len(self.engine.game_world.floors) > floors_before:
             self.autosave()
@@ -461,9 +467,10 @@ class MainGameState(GameState):
 
 
 class GameOverState(GameState):
-    TITLE    = "GAME OVER"
-    FG_COLOR = colors.GAME_OVER_FRAME
-    BG_COLOR = colors.GAME_OVER_PANEL_BG
+    TITLE        = "GAME OVER"
+    MESSAGE      = "The dungeon claims another adventurer"
+    FG_COLOR     = colors.GAME_OVER_FRAME
+    BG_COLOR     = colors.GAME_OVER_PANEL_BG
 
     def on_enter(self) -> None:
         try:
@@ -479,7 +486,7 @@ class GameOverState(GameState):
         console.bg[:] = console.bg // 2
 
         title   = f" {self.TITLE} "
-        message = "The dungeon claims another adventurer"
+        message = self.MESSAGE
         # Part-13. Exercise 1: Return to main menu on death
         hint_key  = keys.QUIT.label
         hint_text = "Return to menu"
@@ -536,6 +543,13 @@ class GameOverState(GameState):
             return MainMenuState()  # Part-13. Exercise 1: Return to main menu on death
 
         return None
+
+
+class VictoryState(GameOverState):
+    TITLE        = "VICTORY"
+    MESSAGE      = "The Durum is yours. You beat the dungeon!"
+    FG_COLOR     = colors.VICTORY_FRAME
+    BG_COLOR     = colors.VICTORY_PANEL_BG
 
 
 class ActionModalState(GameState):

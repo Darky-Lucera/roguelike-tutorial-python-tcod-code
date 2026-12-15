@@ -54,6 +54,8 @@ class Engine:
         # Part-1. Exercise 3: Add a wait action
         self.turn_count    = 0
 
+        self.won = False
+
     def update_fov(self) -> None:
         self.game_map.visible[:] = tcod.map.compute_fov(
             self.game_map.tiles["transparent"],

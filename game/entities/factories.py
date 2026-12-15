@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from game.data import colors, config, keys, sprites
 from game.entities.components.ai import HostileEnemy
 from game.entities.components.consumable import (
@@ -22,6 +24,9 @@ from game.entities.entity import (
     Stairs,
     StairsDirection,
 )
+
+if TYPE_CHECKING:
+    from game.engine import Engine
 
 player = Actor(
     char            = sprites.PLAYER,
@@ -198,6 +203,35 @@ item_chances = {
     teleport_scroll:  [(6, 10)],   # Part-11. Exercise 3: Teleport scroll
     fireball_scroll:  [(7, 15)],
 }
+
+# pickle saves a function by its module and name, so on_pickup callbacks must
+# be module-level functions: a lambda would make the game impossible to save
+def win_game(engine: Engine) -> None:
+    engine.won = True
+
+
+durum = Item(
+    char       = sprites.DURUM,
+    color      = colors.DURUM,
+    name       = "Durum",
+    consumable = HealingConsumable(fraction=0.5),
+    # Part-10. Exercise 3: Persistent item keys
+    key        = None,
+    on_pickup  = win_game,
+)
+
+# The boss lives only on the final floor, so it has no entry in monster_chances
+grakh = Actor(
+    char            = sprites.GRAKH,
+    color           = colors.GRAKH,
+    name            = "Grakh",
+    ai              = HostileEnemy(),
+    fighter         = Fighter(hp=110.0, defense=5.0, strength=10.0),
+    # Part-10. Exercise 2: Backpack growing scroll
+    inventory       = Inventory(capacity=0, max_capacity=0),
+    level           = Level(xp_given=500),
+    drops           = [durum],
+)
 
 down_stairs = Stairs(
     char      = sprites.DOWN_STAIRS,

@@ -7,6 +7,7 @@ from game.data import colors, config, sprites
 from game.entities.components.base_component import ActorComponent
 from game.entities.entity import Actor
 from game.entities.render_order import RenderOrder
+from game.map.game_map import GameMap
 from game.message_log import MessageLog
 
 if TYPE_CHECKING:
@@ -72,6 +73,18 @@ class Fighter(ActorComponent):
         self.entity.blocks_movement = False
         self.entity.ai              = None
         self.entity.render_order    = RenderOrder.CORPSE
+
+        self.drop_loot()
+
+    def drop_loot(self) -> None:
+        game_map = self.entity.owner
+        assert isinstance(game_map, GameMap)
+
+        for item in self.entity.drops:
+            free_tiles = game_map.free_tiles_around(self.entity.x, self.entity.y)
+            x, y = dice.rng.choice(free_tiles) if free_tiles else (self.entity.x, self.entity.y)
+            item.spawn(game_map, x, y)
+            MessageLog.add_message(f"The {item.name} falls to the ground.", colors.LOOT)
 
     # only heal and take_damage can write to self._hp
     def heal(self, amount: float) -> float:

@@ -131,6 +131,9 @@ class PickupAction(Action):
                 if item.key is not None:
                     # Part-10. Exercise 4: Item hotkey constants and key_label
                     MessageLog.add_message(f"Press {key_label(item.key)} to use it.")
+
+                if item.on_pickup is not None:
+                    item.on_pickup(engine)
                 return
 
         raise Impossible("There is nothing here to pick up.")
