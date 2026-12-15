@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import math
 import textwrap
+from collections.abc import Callable
 from typing import TYPE_CHECKING, ClassVar
 
 import tcod
@@ -23,6 +24,7 @@ from game.actions import (
     TargetRequest,
     WaitAction,
 )
+from game.animations import Animations
 from game.data import colors, config, keys
 from game.data.colors import Color
 from game.entities.equipment_type import (
@@ -117,6 +119,14 @@ def _item_display_name(item: Item) -> str:
 
 
 class BaseGameState:
+
+    @property
+    def frame_timeout(self) -> float | None:
+        """Seconds to wait for input before the next frame. None waits for input."""
+        return None
+
+    def update(self, _delta_time: float) -> BaseGameState:
+        return self
 
     def handle_events(self, event: tcod.event.Event) -> BaseGameState:
         state = self.dispatch(event)
@@ -439,6 +449,7 @@ class GameState(BaseGameState):
 
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
+        self.floors_before = 0  # Part-16. Exercise 1: Autosave on a new floor
 
     def handle_events(self, event: tcod.event.Event) -> BaseGameState:
         action: Action | BaseGameState | None = None
@@ -459,9 +470,27 @@ class GameState(BaseGameState):
         if isinstance(action, BaseGameState):
             return action
 
-        floors_before = len(self.engine.game_world.floors)  # Part-16. Exercise 1: Autosave on a new floor
-        if action is None or not self.engine.take_turn(action):
+        self.floors_before = len(self.engine.game_world.floors)  # Part-16. Exercise 1: Autosave on a new floor
+        if action is None or not self.engine.start_turn(action):
             return self
+
+        return self.play_animations(then=self.run_enemy_turns)
+
+    def play_animations(self, then: Callable[[], BaseGameState]) -> BaseGameState:
+        """Play the pending animations, if any, and then call `then`."""
+        # End now what needs no real time, so a key pressed right after the action is not lost
+        Animations.update(0.0)
+        if Animations.playing:
+            return AnimationState(self.engine, on_done=then)
+
+        return then()
+
+    def run_enemy_turns(self) -> BaseGameState:
+        self.engine.handle_enemy_turns()
+        return self.play_animations(then=self.finish_turn)
+
+    def finish_turn(self) -> BaseGameState:
+        self.engine.end_turn()
 
         if not self.engine.player.is_alive:
             new_state = GameOverState(self.engine)
@@ -474,7 +503,7 @@ class GameState(BaseGameState):
             return new_state
 
         # Part-16. Exercise 1: Autosave on a new floor
-        if len(self.engine.game_world.floors) > floors_before:
+        if len(self.engine.game_world.floors) > self.floors_before:
             self.autosave()
 
         if self.engine.player.level.requires_level_up:
@@ -875,6 +904,47 @@ class GameOverState(GameState):
             return MainMenuState()  # Part-13. Exercise 1: Return to main menu on death
 
         return None
+
+
+class AnimationState(GameState):
+    """Plays the pending animations, then continues the turn. Ignores input."""
+
+    def __init__(self, engine: Engine, on_done: Callable[[], BaseGameState]) -> None:
+        super().__init__(engine)
+        self.on_done = on_done
+
+    @property
+    def frame_timeout(self) -> float | None:
+        return config.FRAME_TIME
+
+    def update(self, delta_time: float) -> BaseGameState:
+        Animations.update(delta_time)
+        if Animations.playing:
+            return self
+
+        return self.on_done()
+
+    def handle_events(self, event: tcod.event.Event) -> BaseGameState:
+        if isinstance(event, tcod.event.Quit):
+            raise SystemExit()
+
+        if isinstance(event, tcod.event.MouseMotion):
+            self.engine.update_mouse_location(event.integer_position)
+
+        return self
+
+    def on_render_world(self, world: tcod.console.Console) -> None:
+        super().on_render_world(world)
+        Animations.render(world, self.engine.game_map)
+
+    def finish_now(self) -> BaseGameState:
+        """Apply every pending effect and the rest of the turn without animating."""
+        state: BaseGameState = self
+        while isinstance(state, AnimationState):
+            Animations.finish_all()
+            state = state.on_done()
+
+        return state
 
 
 class VictoryState(GameOverState):

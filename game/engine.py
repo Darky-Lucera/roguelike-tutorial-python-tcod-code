@@ -11,6 +11,7 @@ from tcod.console import Console
 
 from game import dice, hud
 from game.actions import Action
+from game.animations import Animations
 from game.camera import Camera
 from game.data import colors, config
 from game.entities.components.ai import (
@@ -115,6 +116,18 @@ class Engine:
         self.game_map.memory[self.game_map.memory > 0] -= 1
 
     def take_turn(self, action: Action) -> bool:
+        """Play a whole turn in one call. Animations end at once, without waiting."""
+        if not self.start_turn(action):
+            return False
+
+        Animations.finish_all()
+        self.handle_enemy_turns()
+        Animations.finish_all()
+        self.end_turn()
+        return True
+
+    def start_turn(self, action: Action) -> bool:
+        """Perform the player's action. Return False if it took no turn."""
         try:
             action.perform(self, self.player)
 
@@ -123,18 +136,19 @@ class Engine:
             return False
 
         self.run_stats.turns += 1
+        return True
 
-        if self.player.is_alive:
-            self.handle_enemy_turns()
-
+    def end_turn(self) -> None:
         # Part-4. Exercise 4: Fading memory
         if self.fading_memory:
             self.update_memory()
 
         self.update_fov()  # recompute after every action
-        return True
 
     def handle_enemy_turns(self) -> None:
+        if not self.player.is_alive:
+            return
+
         for actor in list(self.game_map.actors):
             if actor.ai:
                 last_position = (actor.x, actor.y)  # Part-18. Exercise 3: The regenerating troll
