@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from game.data import colors
 from game.data.keys import key_label
-from game.entities.entity import Actor, Item
+from game.entities.entity import Actor, Item, StairsDirection
 from game.exceptions import Impossible
 from game.message_log import MessageLog
 
@@ -161,3 +161,24 @@ class AreaTargetRequest(TargetRequest):
         super().__init__(item, prompt)
         self.radius = radius
         self.color  = color
+
+
+class TakeStairsAction(Action):
+
+    def perform(self, engine: Engine, entity: Entity) -> None:
+        assert isinstance(entity, Actor)
+        stairs = engine.game_map.get_stairs_at_location(entity.x, entity.y)
+        if stairs is None:
+            raise Impossible("There are no stairs here.")
+
+        if stairs.direction == StairsDirection.DOWN:
+            engine.game_world.descend_floor()
+            MessageLog.add_message("You descend the staircase.", colors.DESCEND)
+            return
+
+        if stairs.direction == StairsDirection.UP and engine.game_world.current_floor > 1:
+            engine.game_world.ascend_floor()
+            MessageLog.add_message("You ascend the staircase.", colors.ASCEND)
+            return
+
+        raise Impossible("There are no stairs here.")

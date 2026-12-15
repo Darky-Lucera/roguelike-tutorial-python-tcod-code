@@ -14,6 +14,7 @@ from game.actions import Action
 from game.data import colors, config
 from game.entities.entity import Actor
 from game.exceptions import Impossible
+from game.game_world import GameWorld
 from game.map.game_map import GameMap
 from game.message_log import MessageLog
 
@@ -22,10 +23,11 @@ if TYPE_CHECKING:
 
 
 class Engine:
+    game_map: GameMap
+    game_world: GameWorld
 
     def __init__(
         self,
-        game_map: GameMap,
         player: Actor,
 
         # Part-4. Exercise 1: Variable torch radius
@@ -35,7 +37,6 @@ class Engine:
         fading_memory: bool  = False,
         memory_duration: int = 10,
     ) -> None:
-        self.game_map = game_map
         self.player = player
 
         self.mouse_location: tuple[int, int] = (0, 0)
@@ -46,8 +47,6 @@ class Engine:
         # Part-4. Exercise 4: Fading memory
         self.fading_memory   = fading_memory
         self.memory_duration = memory_duration
-
-        self.update_fov()  # compute FOV for the starting position
 
         # Part-1. Exercise 3: Add a wait action
         self.turn_count    = 0
@@ -108,7 +107,7 @@ class Engine:
 
         MessageLog.render(
             console = console,
-            x       = 21,
+            x       = config.BAR_WIDTH + 1,
             y       = config.HUD_Y + 1,
             width   = 40,
             height  = config.HUD_HEIGHT - 1,
@@ -118,7 +117,6 @@ class Engine:
             console       = console,
             current_value = self.player.fighter.hp,
             maximum_value = self.player.fighter.max_hp,
-            total_width   = 20,
         )
 
         hud.render_gold(
@@ -126,9 +124,14 @@ class Engine:
             gold    = self.player.inventory.gold,
         )
 
+        hud.render_dungeon_level(
+            console       = console,
+            dungeon_floor = self.game_world.current_floor,
+        )
+
         hud.render_names_at_mouse_location(
             console        = console,
-            x              = 21,
+            x              = config.BAR_WIDTH + 1,
             y              = config.HUD_Y,
             mouse_location = self.mouse_location,
             game_map       = self.game_map,

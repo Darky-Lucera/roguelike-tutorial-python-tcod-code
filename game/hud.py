@@ -4,6 +4,7 @@ import math
 from typing import TYPE_CHECKING
 
 from game.data import colors, config, keys
+from game.data.colors import Color
 from game.entities.entity import Actor
 
 if TYPE_CHECKING:
@@ -11,6 +12,41 @@ if TYPE_CHECKING:
 
     from game.entities.entity import Entity
     from game.map.game_map import GameMap
+
+
+def _contrast_text_color(background: Color, light: Color, dark: Color) -> Color:
+    return dark if background.grey.r > 128 else light
+
+def _bar_background_at(
+    x: int, bar_x: int, bar_width: int,
+    filled_color: Color, empty_color: Color,
+) -> Color:
+    return filled_color if x < bar_x + bar_width else empty_color
+
+def _print_bar_text(
+    console: Console,
+    text: str, x: int, y: int,
+    bar_width: int,
+    filled_color: Color, empty_color: Color,
+    light_text_color: Color, dark_text_color: Color,
+    bar_x: int = 0,
+) -> None:
+    for offset, character in enumerate(text):
+        text_x = x + offset
+        bg = _bar_background_at(
+            x            = text_x,
+            bar_x        = bar_x,
+            bar_width    = bar_width,
+            filled_color = filled_color,
+            empty_color  = empty_color,
+        )
+        console.print(
+            x    = text_x,
+            y    = y,
+            text = character,
+            fg   = _contrast_text_color(bg, light_text_color, dark_text_color),
+            bg   = bg,
+        )
 
 
 def render_panel(
@@ -32,8 +68,8 @@ def render_bar(
     console: Console,
     current_value: float,
     maximum_value: float,
-    total_width: int,
-    y: int = config.HUD_Y + 1,
+    total_width: int = config.BAR_WIDTH,
+    y: int           = config.HUD_Y + 1,
 ) -> None:
     # Part-8. Exercise 1: Colored HP bar
     hp_ratio = float(current_value) / maximum_value
@@ -67,24 +103,45 @@ def render_bar(
             bg     = bar_color_fg,
         )
 
-    console.print(
-        x    = 1,
-        y    = y,
-        text = f"HP: {math.ceil(current_value)}/{math.ceil(maximum_value)}",
-        fg   = colors.BAR_TEXT,
+    hp_text = f"HP: {math.ceil(current_value)}/{math.ceil(maximum_value)}"
+    _print_bar_text(
+        console          = console,
+        text             = hp_text,
+        x                = (total_width - len(hp_text)) // 2,
+        y                = y,
+        bar_width        = bar_width,
+        filled_color     = bar_color_fg,
+        empty_color      = bar_color_bg,
+        light_text_color = colors.BAR_TEXT,
+        dark_text_color  = colors.BAR_TEXT_DARK,
     )
 
 
 def render_gold(
     console: Console,
     gold: int,
+    total_width: int = config.BAR_WIDTH,
+    y: int           = config.HUD_Y,
+) -> None:
+    text = f"$ {gold}"
+    console.print(
+        x    = total_width - len(text),
+        y    = y,
+        text = text,
+        fg   = colors.GOLD,
+    )
+
+
+def render_dungeon_level(
+    console: Console,
+    dungeon_floor: int,
     y: int = config.HUD_Y,
 ) -> None:
     console.print(
         x    = 0,
         y    = y,
-        text = f"$ {gold}",
-        fg   = colors.GOLD,
+        text = f"Floor: {dungeon_floor}",
+        fg   = colors.FLOOR,
     )
 
 

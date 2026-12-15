@@ -34,6 +34,10 @@ TROLL               = Color(  0, 127,   0)
 
 CORPSE              = Color(191,   0,   0)
 
+# Stairs colors
+DOWN_STAIRS         = Color(255, 255, 100)
+UP_STAIRS           = Color(200, 200, 255)
+
 # Item colors
 HEALTH_POTION       = Color(127,   0, 255)
 BACKPACK_SCROLL     = Color(255, 224, 160)  # Part-10. Exercise 2: Backpack growing scroll
@@ -77,13 +81,19 @@ BLOCKED             = Color(160, 168, 184)
 ENEMY_FLEE          = Color(192, 224, 112)
 HEALTH_RECOVERED    = Color(  0, 255,   0)
 
+# Stairs message colors
+DESCEND             = Color(0x9F, 0x3F, 0xFF)
+ASCEND              = Color(0x9F, 0x9F, 0xFF)
+
 # UI colors
 HUD_BG              = Color( 15,  15,  63)
 WELCOME_TEXT        = Color( 32, 160, 255)
 BAR_TEXT            = WHITE
+BAR_TEXT_DARK       = BLACK
 HP_BAR_FILLED       = Color(  0,  96,   0)
 HP_BAR_EMPTY        = Color( 64,  16,  16)
 GOLD                = Color(255, 215,   0)
+FLOOR               = Color(0x00, 0xD7, 0xFF)
 INVALID             = Color(255, 255,   0)
 HELP_HINT           = Color(112, 112, 160)
 

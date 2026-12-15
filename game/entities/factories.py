@@ -15,7 +15,12 @@ from game.entities.components.consumable import (
 )
 from game.entities.components.fighter import Fighter
 from game.entities.components.inventory import Inventory
-from game.entities.entity import Actor, Item
+from game.entities.entity import (
+    Actor,
+    Item,
+    Stairs,
+    StairsDirection,
+)
 
 player = Actor(
     char            = sprites.PLAYER,
@@ -158,3 +163,15 @@ item_chances = [
     (drain_scroll,     15),  # Part-11. Exercise 2: Drain scroll
     (teleport_scroll,  15),  # Part-11. Exercise 3: Teleport scroll
 ]
+
+down_stairs = Stairs(
+    char      = sprites.DOWN_STAIRS,
+    color     = colors.DOWN_STAIRS,
+    direction = StairsDirection.DOWN,
+)
+
+up_stairs = Stairs(
+    char      = sprites.UP_STAIRS,
+    color     = colors.UP_STAIRS,
+    direction = StairsDirection.UP,
+)

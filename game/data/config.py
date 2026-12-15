@@ -18,6 +18,7 @@ APP_ID        = "com.tutorial.roguelike"
 # HUD layout
 HUD_HEIGHT     = 6
 HUD_Y          = SCREEN_HEIGHT - HUD_HEIGHT  # the first row of the panel
+BAR_WIDTH      = 24
 
 # Map generation
 MAP_WIDTH             = 80
