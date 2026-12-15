@@ -40,8 +40,6 @@ def new_game() -> Engine:
         engine        = engine,
         room_min_size = config.ROOM_MIN_SIZE,
         room_max_size = config.ROOM_MAX_SIZE,
-        map_width     = config.MAP_WIDTH,
-        map_height    = config.MAP_HEIGHT,
         seed          = seed,
     )
     engine.game_world.generate_floor()

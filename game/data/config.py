@@ -23,16 +23,27 @@ HUD_Y          = SCREEN_HEIGHT - HUD_HEIGHT  # the first row of the panel
 BAR_WIDTH      = 24
 XP_LEVEL_WIDTH = 4  # Part-17. Exercise 1: XP display
 
+# Camera: the part of the screen that shows the map
+VIEW_WIDTH  = SCREEN_WIDTH
+VIEW_HEIGHT = SCREEN_HEIGHT - HUD_HEIGHT
+
+assert VIEW_WIDTH <= SCREEN_WIDTH and VIEW_HEIGHT + HUD_HEIGHT <= SCREEN_HEIGHT, (
+    "the view and the HUD panel must fit on the screen"
+)
+
 # Map generation
-MAP_WIDTH             = 80
-MAP_HEIGHT            = 44
+FIRST_FLOOR_WIDTH     = 60
+FIRST_FLOOR_HEIGHT    = 30
+FLOOR_GROWTH          = 1.1  # each floor is 10% wider and 10% taller
 ROOM_MIN_SIZE         = 7
 ROOM_MAX_SIZE         = 12
 
 # Final floor
-FINAL_FLOOR       = 10
-BOSS_ROOM_WIDTH   = 24
-BOSS_ROOM_HEIGHT  = 14
+FINAL_FLOOR        = 10
+FINAL_FLOOR_WIDTH  = 80
+FINAL_FLOOR_HEIGHT = 44
+BOSS_ROOM_WIDTH    = 24
+BOSS_ROOM_HEIGHT   = 14
 
 # Morgue file
 MORGUE_LAST_MESSAGES = 10
@@ -41,7 +52,7 @@ MORGUE_LAST_MESSAGES = 10
 HALL_OF_FAME_SIZE = 5
 
 # Limits by floor: (floor_minimum, value), sorted by floor
-MAX_ROOMS_BY_FLOOR    = [(1, 6), (2, 8), (3, 11), (5, 30)]
+MAX_ROOMS_BY_FLOOR    = [(1, 6), (2, 8), (3, 10), (5, 12), (7, 14), (9, 16)]
 MIN_MONSTERS_BY_FLOOR = [(1, 0)]
 MAX_MONSTERS_BY_FLOOR = [(1, 2), (3, 3), (5, 4), (7, 6)]
 MIN_ITEMS_BY_FLOOR    = [(1, 0)]

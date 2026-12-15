@@ -190,10 +190,10 @@ class GameMap:
                 return entity
         return None
 
-    def render(self, console: Console) -> None:
-        console.rgb[0 : self.width, 0 : self.height] = np.select(
-            condlist   = [self.visible, self.explored],
-            choicelist = [self.tiles["in_fov"], self.tiles["out_of_fov"]],
+    def render(self, console: Console, area: tuple[slice, slice]) -> None:
+        console.rgb[area] = np.select(
+            condlist   = [self.visible[area], self.explored[area]],
+            choicelist = [self.tiles["in_fov"][area], self.tiles["out_of_fov"][area]],
             default    = tile_types.UNSEEN,
         )
 
