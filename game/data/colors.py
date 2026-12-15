@@ -37,6 +37,7 @@ GRAKH               = Color(160,  32,  32)
 
 CORPSE              = Color(191,   0,   0)
 LOOT                = Color(220, 170,  80)
+FINAL_FLOOR_WARNING = Color(255, 128,  64)  # Part-19. Exercise 1: Final floor warning
 
 # Stairs colors
 DOWN_STAIRS         = Color(255, 255, 100)
