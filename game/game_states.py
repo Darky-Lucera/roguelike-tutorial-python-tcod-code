@@ -9,7 +9,9 @@ from game.actions import (
     BumpAction,
     DropItem,
     EscapeAction,
+    ItemAction,
     PickupAction,
+    TargetRequest,
     WaitAction,
 )
 from game.data import colors, keys
@@ -93,6 +95,9 @@ class GameState:
             case tcod.event.MouseMotion():
                 self.engine.mouse_location = event.integer_position
 
+            case tcod.event.MouseButtonDown():
+                action = self.event_mousebuttondown(event)  # pylint: disable=assignment-from-none
+
             case tcod.event.KeyDown():
                 action = self.event_keydown(event)  # pylint: disable=assignment-from-none
 
@@ -102,10 +107,22 @@ class GameState:
         if not self.engine.player.is_alive:
             self.engine.game_state = GameOverState(self.engine)
 
-        elif isinstance(self.engine.game_state, (InventoryUseState, InventoryDropState)):
+        elif isinstance(self.engine.game_state, ActionModalState):
             self.engine.game_state = MainGameState(self.engine)
 
+    def use_item(self, item: Item) -> Action | None:
+        request = item.consumable.get_action(self.engine.player, self.engine)
+        if not isinstance(request, TargetRequest):
+            return request
+
+        MessageLog.add_message(request.prompt, colors.NEEDS_TARGET)
+        self.engine.game_state = SingleRangedAttackState(self.engine, request.item)
+        return None
+
     def event_keydown(self, _event: tcod.event.KeyDown) -> Action | None:
+        return None
+
+    def event_mousebuttondown(self, _event: tcod.event.MouseButtonDown) -> Action | None:
         return None
 
     def on_render(self, console: tcod.console.Console) -> None:
@@ -148,7 +165,7 @@ class MainGameState(GameState):
         # Part-10. Exercise 3: Persistent item keys
         for item in self.engine.player.inventory.items:
             if item.key is not None and item.key == key:
-                return item.consumable.get_action(self.engine.player, self.engine)
+                return self.use_item(item)
 
         return None
 
@@ -210,7 +227,11 @@ class GameOverState(GameState):
         return None
 
 
-class InventoryState(GameState):
+class ActionModalState(GameState):
+    """State that returns to the main game after a successful action."""
+
+
+class InventoryState(ActionModalState):
     """Base class for inventory screens (use and drop share the same UI)."""
 
     TITLE        = "<missing title>"
@@ -415,7 +436,7 @@ class InventoryUseState(InventoryState):
     ROW_BG_COLOR = colors.INVENTORY_USE_ROW_BG
 
     def on_item_selected(self, item: Item) -> Action | None:
-        return item.consumable.get_action(self.engine.player, self.engine)
+        return self.use_item(item)
 
 
 class InventoryDropState(InventoryState):
@@ -428,3 +449,71 @@ class InventoryDropState(InventoryState):
 
     def on_item_selected(self, item: Item) -> Action | None:
         return DropItem(item=item)
+
+
+class SelectIndexState(ActionModalState):
+    """Base for states that ask the player to select a map tile."""
+
+    def __init__(self, engine: Engine) -> None:
+        super().__init__(engine)
+        player = self.engine.player
+        engine.mouse_location = player.x, player.y
+
+    def on_render(self, console: tcod.console.Console) -> None:
+        super().on_render(console)
+
+        x, y = self.engine.mouse_location
+        if self.engine.game_map.in_bounds(x, y):
+            console.bg[x, y] = colors.WHITE
+            console.fg[x, y] = colors.BLACK
+
+    def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
+        key = event.sym
+        if key in keys.MOVE_KEYS:
+            modifier = 1
+            if event.mod & keys.CURSOR_FAST:
+                modifier *= 5
+            if event.mod & keys.CURSOR_FASTER:
+                modifier *= 10
+
+            x, y = self.engine.mouse_location
+            dx, dy = keys.MOVE_KEYS[key]
+            x = max(0, min(x + dx * modifier, self.engine.game_map.width - 1))
+            y = max(0, min(y + dy * modifier, self.engine.game_map.height - 1))
+            self.engine.mouse_location = x, y
+
+            return None
+
+        if key in keys.KEY_SELECT:
+            x, y = self.engine.mouse_location
+            if self.engine.game_map.in_bounds(x, y):
+                return self.on_index_selected(x, y)
+
+            return None
+
+        if key == keys.KEY_EXIT:
+            self.engine.game_state = MainGameState(self.engine)
+            return None
+
+        return super().event_keydown(event)
+
+    def event_mousebuttondown(self, event: tcod.event.MouseButtonDown) -> Action | None:
+        x, y = event.integer_position
+        if self.engine.game_map.in_bounds(x, y) and event.button == 1:
+            return self.on_index_selected(x, y)
+
+        return None
+
+    def on_index_selected(self, x: int, y: int) -> Action | None:
+        raise NotImplementedError()
+
+
+class SingleRangedAttackState(SelectIndexState):
+    """Asks the player to select a single target tile for an item."""
+
+    def __init__(self, engine: Engine, item: Item) -> None:
+        super().__init__(engine)
+        self.item = item
+
+    def on_index_selected(self, x: int, y: int) -> Action | None:
+        return ItemAction(self.item, target_pos=(x, y))

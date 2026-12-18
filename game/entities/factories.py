@@ -4,7 +4,9 @@ from game.data import colors, keys, sprites
 from game.entities.components.ai import HostileEnemy
 from game.entities.components.consumable import (
     BackpackConsumable,  # Part-10. Exercise 2: Backpack growing scroll
+    ConfusionConsumable,
     HealingConsumable,
+    LightningDamageConsumable,
     TreasureConsumable,
 )
 from game.entities.components.fighter import Fighter
@@ -83,8 +85,29 @@ backpack_scroll = Item(
     key        = keys.BACKPACK_SCROLL,       # Part-10. Exercise 4: Item hotkey constants and key_label
 )
 
+confusion_scroll = Item(
+    char       = sprites.CONFUSION_SCROLL,
+    color      = colors.CONFUSION_SCROLL,
+    name       = "Confusion Scroll",
+    consumable = ConfusionConsumable(number_of_turns=10),
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.CONFUSION_SCROLL,      # Part-10. Exercise 4: Item hotkey constants and key_label
+)
+
+lightning_scroll = Item(
+    char       = sprites.LIGHTNING_SCROLL,
+    color      = colors.LIGHTNING_SCROLL,
+    name       = "Lightning Scroll",
+    consumable = LightningDamageConsumable(damage=30.0),
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.LIGHTNING_SCROLL,      # Part-10. Exercise 4: Item hotkey constants and key_label
+)
+
+
 item_chances = [
-    (health_potion, 40),
-    (chest,         60),
-    (backpack_scroll, 20),  # Part-10. Exercise 2: Backpack growing scroll
+    (health_potion,    40),
+    (chest,            60),
+    (backpack_scroll,  20),  # Part-10. Exercise 2: Backpack growing scroll
+    (confusion_scroll, 15),
+    (lightning_scroll, 15),
 ]

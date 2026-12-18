@@ -38,6 +38,10 @@ WAIT_KEYS = {
 
 KEY_QUIT_GAME   = tcod.event.KeySym.ESCAPE
 KEY_EXIT        = tcod.event.KeySym.ESCAPE
+KEY_SELECT      = {tcod.event.KeySym.RETURN, tcod.event.KeySym.KP_ENTER}
+
+CURSOR_FAST     = tcod.event.Modifier.LSHIFT | tcod.event.Modifier.RSHIFT  # x5
+CURSOR_FASTER   = tcod.event.Modifier.LCTRL  | tcod.event.Modifier.RCTRL   # x10
 
 # Part-8. Exercise 2: Scroll the message panel
 LOG_SCROLL_UP   = tcod.event.KeySym.PAGEUP
@@ -48,5 +52,7 @@ KEY_INVENTORY   = tcod.event.KeySym.I
 KEY_DROP        = tcod.event.KeySym.D
 
 # Part-10. Exercise 4: Item hotkey constants and key_label
-HEALTH_POTION   = tcod.event.KeySym.H
-BACKPACK_SCROLL = tcod.event.KeySym.B
+HEALTH_POTION    = tcod.event.KeySym.H
+BACKPACK_SCROLL  = tcod.event.KeySym.B
+CONFUSION_SCROLL = tcod.event.KeySym.C
+LIGHTNING_SCROLL = tcod.event.KeySym.L

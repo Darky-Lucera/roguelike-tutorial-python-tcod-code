@@ -39,6 +39,9 @@ HEALTH_POTION       = Color(127,   0, 255)
 BACKPACK_SCROLL     = Color(255, 224, 160)  # Part-10. Exercise 2: Backpack growing scroll
 CHEST               = Color(180, 128,  40)  # Part-5. Exercise 3: Passive blocking entities
 
+CONFUSION_SCROLL    = Color(207,  63, 255)
+LIGHTNING_SCROLL    = Color(255, 255,   0)
+
 # Map colors: unseen
 UNSEEN_FG           = Color(255, 255, 255)
 UNSEEN_BG           = Color(  0,   0,   0)
@@ -78,6 +81,10 @@ HP_BAR_FILLED       = Color(  0,  96,   0)
 HP_BAR_EMPTY        = Color( 64,  16,  16)
 GOLD                = Color(255, 215,   0)
 INVALID             = Color(255, 255,   0)
+
+# Targeting colors
+NEEDS_TARGET          = Color(63, 255, 255)
+STATUS_EFFECT_APPLIED = Color(63, 255, 63)
 
 # Inventory overlay colors
 INVENTORY_MENU_TITLE = Color(255, 245, 160)
