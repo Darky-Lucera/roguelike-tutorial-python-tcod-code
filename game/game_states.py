@@ -384,7 +384,7 @@ class GameState(BaseGameState):
                 action = EscapeAction()
 
             case tcod.event.MouseMotion():
-                self.engine.mouse_location = event.integer_position
+                self.engine.update_mouse_location(event.integer_position)
                 return self
 
             case tcod.event.MouseButtonDown():
@@ -455,10 +455,37 @@ class GameState(BaseGameState):
         return None
 
     def on_render(self, console: tcod.console.Console) -> None:
-        self.engine.render(console)
+        self.engine.update_camera()
+        camera   = self.engine.camera
+        game_map = self.engine.game_map
+        area_x, area_y = camera.visible_area(game_map.width, game_map.height)
+
+        world = self.engine.world_console()
+        self.on_render_world(world)
+        world.blit(
+            dest   = console,
+            dest_x = area_x.start - camera.x,
+            dest_y = area_y.start - camera.y,
+            src_x  = area_x.start,
+            src_y  = area_y.start,
+            width  = area_x.stop - area_x.start,
+            height = area_y.stop - area_y.start,
+        )
+
+        self.engine.render_hud(console)
+
+    def on_render_world(self, world: tcod.console.Console) -> None:
+        """Draw what is on the map, in map coordinates."""
+        game_map = self.engine.game_map
+        area     = self.engine.camera.visible_area(game_map.width, game_map.height)
+        game_map.render(world, area)
 
 
 class MainGameState(GameState):
+    def __init__(self, engine: Engine) -> None:
+        super().__init__(engine)
+        # A selector may have left its cursor in mouse_location
+        engine.update_mouse_location(engine.mouse_screen_location)
 
     def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
         key = event.sym
@@ -1000,15 +1027,17 @@ class SelectIndexState(ActionModalState):
     def __init__(self, engine: Engine) -> None:
         super().__init__(engine)
         player = self.engine.player
+        # The player may have moved since the last frame
+        engine.update_camera()
         engine.mouse_location = player.x, player.y
 
-    def on_render(self, console: tcod.console.Console) -> None:
-        super().on_render(console)
+    def on_render_world(self, world: tcod.console.Console) -> None:
+        super().on_render_world(world)
 
         x, y = self.engine.mouse_location
         if self.engine.game_map.in_bounds(x, y):
-            console.bg[x, y] = colors.WHITE
-            console.fg[x, y] = colors.BLACK
+            world.bg[x, y] = colors.WHITE
+            world.fg[x, y] = colors.BLACK
 
     def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
         key = event.sym
@@ -1020,10 +1049,21 @@ class SelectIndexState(ActionModalState):
             if event.mod & keys.CURSOR_FASTER:
                 modifier *= 10
 
+            game_map = self.engine.game_map
+            camera   = self.engine.camera
+
             x, y = self.engine.mouse_location
+            if not game_map.in_bounds(x, y):
+                # The mouse is outside the map: start again from the player
+                x, y = self.engine.player.x, self.engine.player.y
+
             dx, dy = direction
-            x = max(0, min(x + dx * modifier, self.engine.game_map.width - 1))
-            y = max(0, min(y + dy * modifier, self.engine.game_map.height - 1))
+            min_x  = max(0, camera.x)
+            min_y  = max(0, camera.y)
+            max_x  = min(game_map.width,  camera.x + camera.width)  - 1
+            max_y  = min(game_map.height, camera.y + camera.height) - 1
+            x = max(min_x, min(x + dx * modifier, max_x))
+            y = max(min_y, min(y + dy * modifier, max_y))
             self.engine.mouse_location = x, y
 
             return None
@@ -1041,7 +1081,7 @@ class SelectIndexState(ActionModalState):
         return super().event_keydown(event)
 
     def event_mousebuttondown(self, event: tcod.event.MouseButtonDown) -> Action | None:
-        x, y = event.integer_position
+        x, y = self.engine.camera.screen_to_map(event.integer_position)
         if self.engine.game_map.in_bounds(x, y) and event.button == 1:
             return self.on_index_selected(x, y)
 
@@ -1074,8 +1114,8 @@ class AreaRangedAttackState(SelectIndexState):
     def on_index_selected(self, x: int, y: int) -> Action | None:
         return ItemAction(self.item, target_pos=(x, y))
 
-    def on_render(self, console: tcod.console.Console) -> None:
-        super().on_render(console)
+    def on_render_world(self, world: tcod.console.Console) -> None:
+        super().on_render_world(world)
 
         x, y = self.engine.mouse_location
         game_map = self.engine.game_map
@@ -1094,7 +1134,7 @@ class AreaRangedAttackState(SelectIndexState):
             for grid_x in range(min_x, max_x):
                 alpha = weights[grid_x, grid_y]
                 if alpha > 0:
-                    console.bg[grid_x, grid_y] = self.color.scale(alpha)
+                    world.bg[grid_x, grid_y] = self.color.scale(alpha)
 
 class LevelUpState(GameState):
     TITLE = "Level Up"

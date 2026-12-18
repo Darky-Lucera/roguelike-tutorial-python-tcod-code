@@ -11,6 +11,7 @@ from tcod.console import Console
 
 from game import dice, hud
 from game.actions import Action
+from game.camera import Camera
 from game.data import colors, config
 from game.entities.components.ai import (
     ConfusedEnemy,  # Part-18. Exercise 3: The regenerating troll
@@ -42,8 +43,11 @@ class Engine:
         memory_duration: int = 10,
     ) -> None:
         self.player = player
+        self._world_console: Console | None = None
 
-        self.mouse_location: tuple[int, int] = (0, 0)
+        self.mouse_location: tuple[int, int] = (0, 0)         # on the map
+        self.mouse_screen_location: tuple[int, int] = (0, 0)  # on the screen
+        self.camera = Camera(config.VIEW_WIDTH, config.VIEW_HEIGHT)
 
         # Part-4. Exercise 1: Variable torch radius
         self.fov_radius = fov_radius
@@ -147,9 +151,40 @@ class Engine:
             if not self.player.is_alive:
                 break
 
-    def render(self, console: Console) -> None:
-        self.game_map.render(console)
+    def world_console(self) -> Console:
+        """Return a console as large as the current map, reused between frames."""
+        game_map = self.game_map
+        world    = self._world_console
+        if world is None or (world.width, world.height) != (game_map.width, game_map.height):
+            world = Console(game_map.width, game_map.height, order="F")
+            self._world_console = world
 
+        return world
+
+    def __getstate__(self) -> dict[str, object]:
+        """Return the attributes to save, without the world console."""
+        state = self.__dict__.copy()
+        state["_world_console"] = None
+        return state
+
+    def update_mouse_location(self, screen_location: tuple[int, int]) -> None:
+        self.mouse_screen_location = screen_location
+        self.mouse_location = self.camera.screen_to_map(screen_location)
+
+    def update_camera(self) -> None:
+        old_position = (self.camera.x, self.camera.y)
+        self.camera.follow(
+            target_x   = self.player.x,
+            target_y   = self.player.y,
+            map_width  = self.game_map.width,
+            map_height = self.game_map.height,
+        )
+
+        # The mouse did not move, but it now points at another tile of the map
+        if (self.camera.x, self.camera.y) != old_position:
+            self.update_mouse_location(self.mouse_screen_location)
+
+    def render_hud(self, console: Console) -> None:
         hud.render_panel(console=console)
 
         MessageLog.render(
