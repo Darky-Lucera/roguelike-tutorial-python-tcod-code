@@ -17,6 +17,7 @@ from game.actions import (
     EscapeAction,
     ItemAction,
     PickupAction,
+    TakeStairsAction,
     TargetRequest,
     WaitAction,
 )
@@ -419,6 +420,9 @@ class MainGameState(GameState):
 
         if key in keys.DROP:
             return InventoryDropState(self.engine)
+
+        if key in keys.STAIRS:
+            return TakeStairsAction()
 
         # Part-10. Exercise 3: Persistent item keys
         for item in self.engine.player.inventory.items:

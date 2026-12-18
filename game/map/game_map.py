@@ -8,7 +8,11 @@ import numpy as np
 import tcod
 from tcod.console import Console
 
-from game.entities.entity import Actor, Item
+from game.entities.entity import (
+    Actor,
+    Item,
+    Stairs,
+)
 from game.map import tile_types
 
 if TYPE_CHECKING:
@@ -16,6 +20,8 @@ if TYPE_CHECKING:
 
 
 class GameMap:
+    downstairs_location: tuple[int, int] = (0, 0)
+    upstairs_location:   tuple[int, int] = (0, 0)
 
     def __init__(
         self,
@@ -170,6 +176,12 @@ class GameMap:
             if actor.x == x and actor.y == y:
                 return actor
 
+        return None
+
+    def get_stairs_at_location(self, x: int, y: int) -> Stairs | None:
+        for entity in self.entities:
+            if isinstance(entity, Stairs) and entity.x == x and entity.y == y:
+                return entity
         return None
 
     def render(self, console: Console) -> None:

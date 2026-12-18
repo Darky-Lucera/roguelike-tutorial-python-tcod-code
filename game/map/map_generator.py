@@ -170,6 +170,7 @@ def generate_dungeon(
     max_items_per_room: int,
     player: Entity,
     seed: int,
+    current_floor: int,
 ) -> GameMap:
     """Generate a new dungeon map and place the player."""
     rng = random.Random(seed)
@@ -199,6 +200,9 @@ def generate_dungeon(
         if not rooms:
             # First room: place the player here
             player.place(*new_room.center, dungeon)
+            if current_floor > 1:
+                dungeon.upstairs_location = new_room.center
+                factories.up_stairs.spawn(dungeon, *new_room.center)
 
         else:
             # Part-3. Exercise 2: Connect to the nearest room
@@ -235,5 +239,17 @@ def generate_dungeon(
             break
 
     open_diagonal_gaps(dungeon)
+
+    last_room = rooms[-1]
+    free = [
+        (x, y)
+        for x in range(last_room.x1 + 1, last_room.x2)
+        for y in range(last_room.y1 + 1, last_room.y2)
+        if not any(e.x == x and e.y == y for e in dungeon.entities)
+    ]
+
+    stair_pos = rng.choice(free) if free else last_room.center
+    dungeon.downstairs_location = stair_pos
+    factories.down_stairs.spawn(dungeon, *stair_pos)
 
     return dungeon

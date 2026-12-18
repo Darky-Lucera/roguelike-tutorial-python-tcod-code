@@ -10,7 +10,7 @@ from game import dice
 from game.data import colors, config
 from game.engine import Engine
 from game.entities import factories
-from game.map.map_generator import generate_dungeon
+from game.game_world import GameWorld
 from game.message_log import MessageLog
 
 if TYPE_CHECKING:
@@ -27,7 +27,15 @@ def new_game() -> Engine:
 
     player = copy.deepcopy(factories.player)
 
-    game_map = generate_dungeon(
+    engine = Engine(
+        player          = player,
+
+        # Part-4. Exercise 4: Fading memory
+        fading_memory   = config.FADING_MEMORY,
+        memory_duration = config.MEMORY_DURATION,
+    )
+    engine.game_world = GameWorld(
+        engine                = engine,
         max_rooms             = config.MAX_ROOMS,
         room_min_size         = config.ROOM_MIN_SIZE,
         room_max_size         = config.ROOM_MAX_SIZE,
@@ -37,18 +45,10 @@ def new_game() -> Engine:
         max_monsters_per_room = config.MAX_MONSTERS_PER_ROOM,
         min_items_per_room    = config.MIN_ITEMS_PER_ROOM,
         max_items_per_room    = config.MAX_ITEMS_PER_ROOM,
-        player                = player,
         seed                  = seed,
     )
-
-    engine = Engine(
-        game_map        = game_map,
-        player          = player,
-
-        # Part-4. Exercise 4: Fading memory
-        fading_memory   = config.FADING_MEMORY,
-        memory_duration = config.MEMORY_DURATION,
-    )
+    engine.game_world.generate_floor()
+    engine.update_fov()
 
     MessageLog.add_message(
         "Hello and welcome, adventurer, to yet another dungeon!",

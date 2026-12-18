@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import math
+from enum import Enum, auto
 from typing import TYPE_CHECKING
 
 from game.data import colors, sprites
@@ -147,3 +148,32 @@ class Item(Entity):
 
         # Part-10. Exercise 3: Persistent item keys
         self.key = key
+
+
+class StairsDirection(Enum):
+    UP   = auto()
+    DOWN = auto()
+
+
+class Stairs(Entity):
+    def __init__(
+        self,
+        *,
+        direction: StairsDirection,
+        x: int       = 0,
+        y: int       = 0,
+        char: str    = sprites.UNKNOWN,
+        color: Color = colors.DEFAULT_FG,
+        name: str    = "Stairs",
+    ) -> None:
+        super().__init__(
+            x               = x,
+            y               = y,
+            char            = char,
+            color           = color,
+            name            = name,
+            blocks_movement = False,
+            stays_visible   = True,
+            render_order    = RenderOrder.ITEM,
+        )
+        self.direction = direction
