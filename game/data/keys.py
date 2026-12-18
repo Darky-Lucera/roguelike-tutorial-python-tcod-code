@@ -132,3 +132,10 @@ LIGHTNING_SCROLL = tcod.event.KeySym.L
 MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-11. Exercise 1: Scroll of mapping
 DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-11. Exercise 2: Drain scroll
 TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-11. Exercise 3: Teleport scroll
+
+# Part-10. Exercise 4: Item hotkey constants and key_label
+# Equipment keys are numbers: weapons 1-5, armor 6-0.
+DAGGER        = tcod.event.KeySym.N1
+SWORD         = tcod.event.KeySym.N2
+LEATHER_ARMOR = tcod.event.KeySym.N6
+CHAIN_MAIL    = tcod.event.KeySym.N7

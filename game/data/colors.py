@@ -56,6 +56,12 @@ MAPPING_SCROLL      = Color(127, 191, 255)  # Part-11. Exercise 1: Scroll of map
 DRAIN_SCROLL        = Color(127, 255,  63)  # Part-11. Exercise 2: Drain scroll
 TELEPORT_SCROLL     = Color(255,  63, 191)  # Part-11. Exercise 3: Teleport scroll
 
+# Equipment colors
+DAGGER              = Color(  0, 191, 255)
+SWORD               = Color(  0, 191, 255)
+LEATHER_ARMOR       = Color(139,  69,  19)
+CHAIN_MAIL          = Color(139,  69,  19)
+
 # Map colors: unseen
 UNSEEN_FG           = Color(255, 255, 255)
 UNSEEN_BG           = Color(  0,   0,   0)

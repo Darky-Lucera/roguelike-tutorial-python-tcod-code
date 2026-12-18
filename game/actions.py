@@ -62,7 +62,8 @@ class MovementAction(ActionWithDirection):
 
         if isinstance(entity, Actor):
             for item in engine.game_map.get_items_at(entity.x, entity.y):
-                item.consumable.on_contact(engine=engine, consumer=entity)
+                if item.consumable is not None:
+                    item.consumable.on_contact(engine=engine, consumer=entity)
 
 
 class MeleeAction(ActionWithDirection):
@@ -111,6 +112,7 @@ class ItemAction(Action):
 
     def perform(self, engine: Engine, entity: Entity) -> None:
         assert isinstance(entity, Actor)
+        assert self.item.consumable is not None
         self.item.consumable.activate(self, engine, entity)
 
 
@@ -143,10 +145,20 @@ class DropItem(ItemAction):
 
     def perform(self, engine: Engine, entity: Entity) -> None:
         assert isinstance(entity, Actor)
+        if entity.equipment.item_is_equipped(self.item):
+            entity.equipment.toggle_equip(self.item)
+
         if not entity.inventory.drop_item(self.item, engine.game_map):
             raise Impossible("You don't have that.")
 
         MessageLog.add_message(f"You dropped the {self.item.name}.")
+
+
+class EquipAction(ItemAction):
+
+    def perform(self, engine: Engine, entity: Entity) -> None:
+        assert isinstance(entity, Actor)
+        entity.equipment.toggle_equip(self.item)
 
 
 class TargetRequest:

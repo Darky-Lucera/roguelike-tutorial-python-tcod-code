@@ -16,6 +16,8 @@ if TYPE_CHECKING:
     from game.engine import Engine
     from game.entities.components.ai import BaseAI
     from game.entities.components.consumable import Consumable
+    from game.entities.components.equipment import Equipment
+    from game.entities.components.equippable import Equippable
     from game.entities.components.fighter import Fighter
     from game.entities.components.inventory import Inventory
     from game.entities.components.level import Level
@@ -100,6 +102,7 @@ class Actor(Entity):
         fighter: Fighter,
         inventory: Inventory,
         level: Level,
+        equipment: Equipment,
         drops: list[Item] | None = None,
     ) -> None:
         super().__init__(
@@ -119,6 +122,9 @@ class Actor(Entity):
 
         self.level = level
         self.level.entity = self
+
+        self.equipment = equipment
+        self.equipment.entity = self
 
         self.ai = ai
         if self.ai is not None:
@@ -143,7 +149,8 @@ class Item(Entity):
         char: str    = sprites.UNKNOWN,
         color: Color = colors.DEFAULT_FG,
         name: str    = "<unnamed>",
-        consumable: Consumable,
+        consumable: Consumable | None = None,
+        equippable: Equippable | None = None,
         # Part-10. Exercise 3: Persistent item keys
         key: tcod.event.KeySym | None,
         on_pickup: Callable[[Engine], None] | None = None,
@@ -158,7 +165,12 @@ class Item(Entity):
             render_order    = RenderOrder.ITEM,
         )
         self.consumable = consumable
-        self.consumable.entity = self
+        if self.consumable:
+            self.consumable.entity = self
+
+        self.equippable = equippable
+        if self.equippable:
+            self.equippable.entity = self
 
         # Part-10. Exercise 3: Persistent item keys
         self.key = key

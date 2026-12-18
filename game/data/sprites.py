@@ -31,6 +31,12 @@ TELEPORT_SCROLL  = "~"  # Part-11. Exercise 3: Teleport scroll
 
 DURUM = "&"
 
+# Equipment sprites
+DAGGER        = "/"
+SWORD         = "/"
+LEATHER_ARMOR = "["
+CHAIN_MAIL    = "["
+
 # Stairs
 DOWN_STAIRS = ">"
 UP_STAIRS   = "<"
