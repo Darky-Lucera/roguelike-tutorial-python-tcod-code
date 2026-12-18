@@ -98,6 +98,7 @@ CURSOR_FASTER = tcod.event.Modifier.LCTRL  | tcod.event.Modifier.RCTRL   # x10
 ZOOM_MODIFIER = tcod.event.Modifier.LCTRL | tcod.event.Modifier.RCTRL
 ZOOM_IN  = (tcod.event.KeySym.PLUS, tcod.event.KeySym.EQUALS, tcod.event.KeySym.KP_PLUS)
 ZOOM_OUT = (tcod.event.KeySym.MINUS, tcod.event.KeySym.KP_MINUS)
+ZOOM_RESET = (tcod.event.KeySym.N0, tcod.event.KeySym.KP_0)  # Part-22. Exercise 2: Reset the zoom
 
 HELP_SECTIONS = {
     "Movement": [
@@ -119,6 +120,7 @@ TARGETING_MODIFIERS = [
 WINDOW_HELP = [
     ("[ Ctrl ] + [ + ]", "Zoom in"),
     ("[ Ctrl ] + [ - ]", "Zoom out"),
+    ("[ Ctrl ] + [ 0 ]", "Reset the zoom"),  # Part-22. Exercise 2: Reset the zoom
 ]
 
 # Part-10. Exercise 4: Item hotkey constants and key_label
