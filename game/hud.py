@@ -117,6 +117,44 @@ def render_bar(
     )
 
 
+def render_xp_bar(
+    console: Console,
+    current_xp: int,
+    xp_to_next_level: int,
+    total_width: int      = config.BAR_WIDTH,
+    y: int                = config.HUD_Y + 2,
+) -> None:
+    xp_ratio  = min(1.0, float(current_xp) / xp_to_next_level)
+    bar_width = int(xp_ratio * total_width)
+
+    console.draw_rect(
+        x      = 0,
+        y      = y,
+        width  = total_width,
+        height = 1,
+        ch     = ord(" "),
+        bg     = colors.HP_BAR_EMPTY,
+    )
+
+    if bar_width > 0:
+        console.draw_rect(
+            x      = 0,
+            y      = y,
+            width  = bar_width,
+            height = 1,
+            ch     = ord(" "),
+            bg     = colors.HP_BAR_FILLED,
+        )
+
+    xp_text = f"XP: {current_xp}/{xp_to_next_level}"
+    console.print(
+        x    = (total_width - len(xp_text)) // 2,
+        y    = y,
+        text = xp_text,
+        fg   = colors.BAR_TEXT,
+    )
+
+
 def render_gold(
     console: Console,
     gold: int,

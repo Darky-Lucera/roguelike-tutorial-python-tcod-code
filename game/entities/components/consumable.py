@@ -95,7 +95,7 @@ class TreasureConsumable(Consumable):
                 f"The {self.entity.name} explodes, dealing {self.trap_damage:.1f} damage!",
                 colors.ENEMY_ATTACK,
             )
-            consumer.fighter.take_damage(self.trap_damage)
+            consumer.fighter.take_damage(self.trap_damage, source=self.entity)
             return
 
         value = dice.rng.randint(self.min_value, self.max_value)
@@ -148,7 +148,7 @@ class LightningDamageConsumable(Consumable):
                 f"A lightning bolt strikes the {target.name} for {self.damage:.1f} damage!",
                 colors.PLAYER_ATTACK,
             )
-            target.fighter.take_damage(self.damage)
+            target.fighter.take_damage(self.damage, source=consumer)
             self.consume()
 
         else:
@@ -210,7 +210,7 @@ class FireballDamageConsumable(Consumable):
             color  = colors.FIREBALL_AOE,
         )
 
-    def activate(self, action: ItemAction, engine: Engine, _consumer: Actor) -> None:
+    def activate(self, action: ItemAction, engine: Engine, consumer: Actor) -> None:
         if action.target_pos is None:
             raise Impossible("You need to select a target")
 
@@ -231,7 +231,7 @@ class FireballDamageConsumable(Consumable):
                     f" taking {damage:.1f} damage!",
                     colors.PLAYER_ATTACK,
                 )
-                actor.fighter.take_damage(damage)
+                actor.fighter.take_damage(damage, source=consumer)
                 targets_hit = True
 
         if not targets_hit:
@@ -284,7 +284,7 @@ class DrainConsumable(Consumable):
             f"You drain {amount_drained:.1f} HP from the {target.name}!",
             colors.PLAYER_ATTACK,
         )
-        target.fighter.take_damage(amount_drained)
+        target.fighter.take_damage(amount_drained, source=consumer)
 
         amount_recovered = consumer.fighter.heal(amount_drained)
         MessageLog.add_message(

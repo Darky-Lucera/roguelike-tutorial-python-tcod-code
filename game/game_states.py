@@ -347,6 +347,9 @@ class GameState(BaseGameState):
         if len(self.engine.game_world.floors) > floors_before:
             self.autosave()
 
+        if self.engine.player.level.requires_level_up:
+            return LevelUpState(self.engine)
+
         if isinstance(self, ActionModalState):
             return MainGameState(self.engine)
 
@@ -852,3 +855,140 @@ class AreaRangedAttackState(SelectIndexState):
                 alpha = weights[grid_x, grid_y]
                 if alpha > 0:
                     console.bg[grid_x, grid_y] = self.color.scale(alpha)
+
+class LevelUpState(GameState):
+    TITLE = "Level Up"
+
+    def on_render(self, console: tcod.console.Console) -> None:
+        super().on_render(console)
+
+        # Dim the map background to highlight the level-up menu
+        console.fg[:] = console.fg // 2
+        console.bg[:] = console.bg // 2
+
+        fighter        = self.engine.player.fighter
+        hp_bonus       = f"+{config.LEVEL_STAT_HP:g} HP"
+        strength_bonus = f"+{config.LEVEL_STAT_STRENGTH:g} strength"
+        defense_bonus  = f"+{config.LEVEL_STAT_DEFENSE:g} defense"
+        options = [
+            ("a", "HP",       hp_bonus,       f"from {fighter.max_hp:g}"),
+            ("b", "Strength", strength_bonus, f"from {fighter.base_strength:g}"),
+            ("c", "Defense",  defense_bonus,  f"from {fighter.base_defense:g}"),
+        ]
+
+        width  = 52
+        height = 13
+        x = (console.width  - width)  // 2
+        y = (console.height - height) // 2
+
+        # Draw the level-up menu box
+        _draw_panel(
+            console,
+            x,
+            y,
+            width,
+            height,
+            colors.LEVEL_UP_MENU_FRAME,
+            colors.LEVEL_UP_MENU_BG,
+        )
+
+        title = f" {self.TITLE} "
+        # Draw the title over the top frame
+        console.print(
+            x    = x + (width - len(title)) // 2,
+            y    = y,
+            text = title,
+            fg   = colors.LEVEL_UP_MENU_TITLE,
+            bg   = colors.LEVEL_UP_MENU_BG,
+        )
+
+        # Draw the congratulations message
+        console.print(
+            x         = console.width // 2,
+            y         = y + 2,
+            text      = "Congratulations! You level up!",
+            fg        = colors.LEVEL_UP_MENU_CONGRATS,
+            alignment = tcod.constants.CENTER,
+        )
+
+        # Draw the instruction for choosing an attribute
+        console.print(
+            x         = console.width // 2,
+            y         = y + 3,
+            text      = "Select an attribute to increase:",
+            fg        = colors.LEVEL_UP_MENU_TEXT,
+            alignment = tcod.constants.CENTER,
+        )
+
+        row_x = x + 3
+        row_width = width - 6
+        for index, (key, name, bonus, current) in enumerate(options):
+            row_y = y + 6 + index * 2
+
+            # Draw the background for one attribute option
+            console.draw_rect(
+                x      = row_x,
+                y      = row_y,
+                width  = row_width,
+                height = 1,
+                ch     = ord(" "),
+                bg     = colors.LEVEL_UP_MENU_ROW_BG,
+            )
+
+            # Draw the key that selects this option
+            console.print(
+                row_x + 2,
+                row_y,
+                f"[ {key} ]",
+                fg = colors.LEVEL_UP_MENU_KEY,
+                bg = colors.LEVEL_UP_MENU_ACCENT,
+            )
+
+            # Draw the attribute name
+            console.print(
+                row_x + 8,
+                row_y,
+                f"{name:<12}",
+                fg = colors.LEVEL_UP_MENU_TEXT,
+                bg = colors.LEVEL_UP_MENU_ROW_BG,
+            )
+
+            # Draw the bonus that will be applied
+            console.print(
+                row_x + 22,
+                row_y,
+                f"{bonus:<11}",
+                fg = colors.LEVEL_UP_MENU_BONUS,
+                bg = colors.LEVEL_UP_MENU_ROW_BG,
+            )
+
+            # Draw the current attribute value
+            console.print(
+                row_x + 35,
+                row_y,
+                current,
+                fg = colors.LEVEL_UP_MENU_DIM,
+                bg = colors.LEVEL_UP_MENU_ROW_BG,
+            )
+
+    def event_keydown(self, event: tcod.event.KeyDown) -> BaseGameState | None:
+        player = self.engine.player
+        index  = event.sym - tcod.event.KeySym.A
+
+        if index == 0:
+            player.level.increase_max_hp()
+
+        elif index == 1:
+            player.level.increase_strength()
+
+        elif index == 2:
+            player.level.increase_defense()
+
+        else:
+            MessageLog.add_message("Invalid entry.", colors.INVALID)
+            return None
+
+        if player.level.requires_level_up:
+            return None
+
+        return MainGameState(self.engine)

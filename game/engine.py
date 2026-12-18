@@ -119,6 +119,12 @@ class Engine:
             maximum_value = self.player.fighter.max_hp,
         )
 
+        hud.render_xp_bar(
+            console          = console,
+            current_xp       = self.player.level.current_xp,
+            xp_to_next_level = self.player.level.xp_to_next_level,
+        )
+
         hud.render_gold(
             console = console,
             gold    = self.player.inventory.gold,

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from game.data import colors, keys, sprites
+from game.data import colors, config, keys, sprites
 from game.entities.components.ai import HostileEnemy
 from game.entities.components.consumable import (
     BackpackConsumable,  # Part-10. Exercise 2: Backpack growing scroll
@@ -15,6 +15,7 @@ from game.entities.components.consumable import (
 )
 from game.entities.components.fighter import Fighter
 from game.entities.components.inventory import Inventory
+from game.entities.components.level import Level
 from game.entities.entity import (
     Actor,
     Item,
@@ -27,9 +28,10 @@ player = Actor(
     color           = colors.PLAYER,
     name            = "Player",
     ai              = None,  # player is controlled by the keyboard
-    fighter         = Fighter(hp=30.0, defense=2.0, attack=6.0),
+    fighter         = Fighter(hp=30.0, defense=2.0, strength=6.0),
     # Part-10. Exercise 2: Backpack growing scroll
     inventory       = Inventory(capacity=8, max_capacity=16),
+    level           = Level(level_up_base=config.DEFAULT_LEVEL_UP_BASE),
 )
 
 orc = Actor(
@@ -37,9 +39,10 @@ orc = Actor(
     color           = colors.ORC,
     name            = "Orc",
     ai              = HostileEnemy(),
-    fighter         = Fighter(hp=18.0, defense=1.0, attack=4.0),
+    fighter         = Fighter(hp=18.0, defense=1.0, strength=4.0),
     # Part-10. Exercise 2: Backpack growing scroll
     inventory       = Inventory(capacity=0, max_capacity=0),
+    level           = Level(xp_given=54),
 )
 
 troll = Actor(
@@ -48,9 +51,10 @@ troll = Actor(
     name            = "Troll",
     ai              = HostileEnemy(),
     # Part-7. Exercise 3: Flee behavior
-    fighter         = Fighter(hp=12.0, defense=0.0, attack=3.0, flee_threshold=0.6),
+    fighter         = Fighter(hp=12.0, defense=0.0, strength=3.0, flee_threshold=0.6),
     # Part-10. Exercise 2: Backpack growing scroll
     inventory       = Inventory(capacity=0, max_capacity=0),
+    level           = Level(xp_given=36),
 )
 
 # Part-5. Exercise 2: Weighted monster table

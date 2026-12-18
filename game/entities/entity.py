@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from game.entities.components.consumable import Consumable
     from game.entities.components.fighter import Fighter
     from game.entities.components.inventory import Inventory
+    from game.entities.components.level import Level
     from game.map.game_map import GameMap
 
 
@@ -95,6 +96,7 @@ class Actor(Entity):
         ai: BaseAI | None = None,
         fighter: Fighter,
         inventory: Inventory,
+        level: Level,
     ) -> None:
         super().__init__(
             x               = x,
@@ -110,6 +112,9 @@ class Actor(Entity):
 
         self.inventory = inventory
         self.inventory.entity = self
+
+        self.level = level
+        self.level.entity = self
 
         self.ai = ai
         if self.ai is not None:
