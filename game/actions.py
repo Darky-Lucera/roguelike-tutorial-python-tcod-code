@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 from game.data import colors
+from game.data.keys import key_label
 from game.entities.entity import Actor, Item
 from game.exceptions import Impossible
 from game.message_log import MessageLog
@@ -123,6 +124,11 @@ class PickupAction(Action):
                     raise Impossible("Your inventory is full.")
 
                 MessageLog.add_message(f"You picked up the {item.name}!")
+
+                # Part-10. Exercise 3: Persistent item keys
+                if item.key is not None:
+                    # Part-10. Exercise 4: Item hotkey constants and key_label
+                    MessageLog.add_message(f"Press {key_label(item.key)} to use it.")
                 return
 
         raise Impossible("There is nothing here to pick up.")

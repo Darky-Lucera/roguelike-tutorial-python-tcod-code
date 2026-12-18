@@ -36,6 +36,7 @@ CORPSE              = Color(191,   0,   0)
 
 # Item colors
 HEALTH_POTION       = Color(127,   0, 255)
+BACKPACK_SCROLL     = Color(255, 224, 160)  # Part-10. Exercise 2: Backpack growing scroll
 CHEST               = Color(180, 128,  40)  # Part-5. Exercise 3: Passive blocking entities
 
 # Map colors: unseen

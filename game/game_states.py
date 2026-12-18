@@ -145,6 +145,11 @@ class MainGameState(GameState):
         if key == keys.KEY_DROP:
             self.engine.game_state = InventoryDropState(self.engine)
 
+        # Part-10. Exercise 3: Persistent item keys
+        for item in self.engine.player.inventory.items:
+            if item.key is not None and item.key == key:
+                return item.consumable.get_action(self.engine.player, self.engine)
+
         return None
 
 
@@ -216,6 +221,28 @@ class InventoryState(GameState):
     ACCENT_COLOR = colors.WHITE
     ROW_BG_COLOR = colors.BLACK
 
+    # Part-10. Exercise 1: Item stacking
+    @staticmethod
+    def stack_items(items: list[Item]) -> list[list[Item]]:
+        stacks_by_name: dict[str, list[Item]] = {}
+        for item in items:
+            stacks_by_name.setdefault(item.name, []).append(item)
+
+        stacks = list(stacks_by_name.values())
+
+        # Part-10. Exercise 3: Persistent item keys
+        stacks.sort(key=lambda s: s[0].key or 0)
+
+        return stacks
+
+    # Part-10. Exercise 1: Item stacking
+    @staticmethod
+    def stack_name(stack: list[Item]) -> str:
+        if len(stack) > 1:
+            return f"{stack[0].name} (x{len(stack)})"
+
+        return stack[0].name
+
     def on_render(self, console: tcod.console.Console) -> None:
         super().on_render(console)  # draws the map behind the overlay
 
@@ -224,14 +251,18 @@ class InventoryState(GameState):
         console.bg[:] = console.bg // 2
 
         inventory = self.engine.player.inventory
-        number_of_items_in_inventory = len(inventory.items)
+
+        # Part-10. Exercise 1: Item stacking
+        item_stacks = self.stack_items(inventory.items)
+        number_of_items_in_inventory = len(item_stacks)
 
         slot_count   = f"({len(inventory.items)} / {inventory.capacity} slots)"
         max_height   = console.height - 4
         height       = min(max(8, number_of_items_in_inventory + 7), max_height)
         visible_rows = min(number_of_items_in_inventory, max(0, height - 7))
 
-        item_width = max((len(item.name) for item in inventory.items), default=0) + 18
+        # Part-10. Exercise 1: Item stacking
+        item_width = max((len(self.stack_name(stack)) for stack in item_stacks), default=0) + 18
         width = min(
             console.width - 4,
             max(
@@ -272,8 +303,12 @@ class InventoryState(GameState):
         row_width = width - 6
         if visible_rows > 0:
             name_width = max(1, row_width - 12)
-            for i, item in enumerate(inventory.items[:visible_rows]):
-                item_key = chr(ord("a") + i)
+            # Part-10. Exercise 1: Item stacking
+            for i, stack in enumerate(item_stacks[:visible_rows]):
+                item = stack[0]
+
+                # Part-10. Exercise 3: Persistent item keys
+                item_key = chr(item.key) if item.key is not None else "-"
                 row_y = y + 4 + i
 
                 # Draw the background for one item row
@@ -308,7 +343,7 @@ class InventoryState(GameState):
                 console.print(
                     row_x + 10,
                     row_y,
-                    _trim_text(item.name, name_width),
+                    _trim_text(self.stack_name(stack), name_width),  # Part-10. Exercise 1: Item stacking
                     fg = colors.INVENTORY_MENU_TEXT,
                     bg = self.ROW_BG_COLOR,
                 )
@@ -349,19 +384,20 @@ class InventoryState(GameState):
     def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
         player = self.engine.player
         key = event.sym
-        index = key - tcod.event.KeySym.A
 
-        if 0 <= index <= 25:
-            try:
-                selected_item = player.inventory.items[index]
-            except IndexError:
-                MessageLog.add_message("Invalid entry.", colors.INVALID)
-                return None
-
-            return self.on_item_selected(selected_item)
+        # Part-10. Exercise 1: Item stacking
+        # Part-10. Exercise 3: Persistent item keys
+        for stack in self.stack_items(player.inventory.items):
+            if stack[0].key is not None and stack[0].key == key:
+                return self.on_item_selected(stack[0])
 
         if key == keys.KEY_EXIT:
             self.engine.game_state = MainGameState(self.engine)
+            return None
+
+        # Part-10. Exercise 3: Persistent item keys
+        if ord("a") <= int(key) <= ord("z"):
+            MessageLog.add_message("Invalid entry.", colors.INVALID)
             return None
 
         return super().event_keydown(event)

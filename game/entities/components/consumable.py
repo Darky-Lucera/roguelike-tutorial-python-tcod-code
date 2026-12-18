@@ -99,3 +99,24 @@ class TreasureConsumable(Consumable):
             f"You found {value} gold!",
             colors.GOLD,
         )
+
+
+# Part-10. Exercise 2: Backpack growing scroll
+class BackpackConsumable(Consumable):
+
+    def __init__(self, amount: int) -> None:
+        self.amount = amount
+
+    def activate(self, _action: ItemAction, _engine: Engine, consumer: Actor) -> None:
+        inventory = consumer.inventory
+        if inventory.capacity >= inventory.max_capacity:
+            raise Impossible("Your backpack cannot grow any more.")
+
+        actual = min(self.amount, consumer.inventory.max_capacity - consumer.inventory.capacity)
+        consumer.inventory.capacity += actual
+
+        MessageLog.add_message(
+            f"Your backpack grows by {actual} slots.",
+            colors.BACKPACK_SCROLL,
+        )
+        self.consume()
