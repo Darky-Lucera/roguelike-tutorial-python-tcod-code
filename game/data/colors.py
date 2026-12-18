@@ -85,6 +85,7 @@ HP_BAR_FILLED       = Color(  0,  96,   0)
 HP_BAR_EMPTY        = Color( 64,  16,  16)
 GOLD                = Color(255, 215,   0)
 INVALID             = Color(255, 255,   0)
+HELP_HINT           = Color(112, 112, 160)
 
 # Targeting colors
 NEEDS_TARGET          = Color(63, 255, 255)

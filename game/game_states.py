@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import tcod
 from tcod.image import Image
 
+from game import hud
 from game.actions import (
     Action,
     AreaTargetRequest,
@@ -21,7 +22,6 @@ from game.actions import (
 )
 from game.data import colors, config, keys
 from game.data.colors import Color
-from game.data.keys import key_label
 from game.message_log import MessageLog
 from game.setup_game import load_game, new_game
 
@@ -121,12 +121,28 @@ class BaseGameState:
         raise NotImplementedError()
 
 
+def _help_text() -> str:
+    rows: list[tuple[str, str]] = []
+    for section, commands in keys.HELP_SECTIONS.items():
+        rows.append((section, ""))
+        rows.extend((command.label, command.description) for command in commands)
+        rows.append(("", ""))
+
+    rows.append(("Targeting", ""))
+    rows.extend((command.label, command.description) for command in keys.TARGETING_HELP)
+    rows.extend(keys.TARGETING_MODIFIERS)
+
+    label_width = max(len(label) for label, _ in rows)
+    return "\n".join(f"{label:<{label_width}}  {description}" for label, description in rows)
+
+
 class PopupMessageState(BaseGameState):
     """Display a message rendered over the parent state with a darkened overlay."""
 
-    def __init__(self, parent_state: BaseGameState, text: str) -> None:
+    def __init__(self, parent_state: BaseGameState, text: str, title: str = "Message") -> None:
         self.parent = parent_state
         self.text   = text
+        self.title  = title
 
     def on_render(self, console: tcod.console.Console) -> None:
         self.parent.on_render(console)
@@ -135,7 +151,7 @@ class PopupMessageState(BaseGameState):
         console.fg[:] = console.fg // 2
         console.bg[:] = console.bg // 2
 
-        title = " Message "
+        title = f" {self.title} "
         hint = "Press any key"
         max_lines = max(1, console.height - 8)
         max_width = console.width - 10
@@ -164,15 +180,16 @@ class PopupMessageState(BaseGameState):
             bg   = colors.POPUP_BG,
         )
 
+        # Center the text as one block, so lines that start in the same column stay aligned
+        text_x = (console.width - max(len(line) for line in lines)) // 2
         for i, line in enumerate(lines):
-            # Draw each message line centered inside the popup
+            # Draw each message line inside the popup
             console.print(
-                console.width // 2,
-                y + 2 + i,
-                line,
-                fg        = colors.POPUP_TEXT,
-                bg        = colors.POPUP_BG,
-                alignment = tcod.constants.CENTER,
+                x    = text_x,
+                y    = y + 2 + i,
+                text = line,
+                fg   = colors.POPUP_TEXT,
+                bg   = colors.POPUP_BG,
             )
 
         # Draw the close hint at the bottom of the popup
@@ -201,9 +218,9 @@ class MainMenuState(BaseGameState):
         console.draw_semigraphics(self._bg, 0, 0)
 
         menu_options = [
-            (keys.KEY_NEW_GAME,  "Play a new game",    True),
-            (keys.KEY_CONTINUE,  "Continue last game", config.SAVE_PATH.exists()),
-            (keys.KEY_QUIT_GAME, "Quit",               True),
+            (keys.NEW_GAME, True),
+            (keys.CONTINUE, config.SAVE_PATH.exists()),
+            (keys.QUIT,     True),
         ]
 
         title_text = "ROGUELIKE TUTORIAL"
@@ -234,18 +251,17 @@ class MainMenuState(BaseGameState):
             bg   = colors.MENU_BG,
         )
 
-        key_labels = [key_label(sym) for sym, _, _ in menu_options]
-        key_width  = max(len(label) for label in key_labels) + 2
-        row_x      = x + 4
+        key_width = max(len(command.label) for command, _ in menu_options) + 2
+        row_x     = x + 4
 
-        for i, (label, (_, desc, enabled)) in enumerate(zip(key_labels, menu_options)):
+        for i, (command, enabled) in enumerate(menu_options):
             row = y + 3 + i
             fg = colors.MENU_TEXT if enabled else colors.MENU_TEXT_DISABLED
             # Draw the key bound to this option
             console.print(
                 row_x + 2,
                 row,
-                label,
+                command.label,
                 fg = colors.BLACK if enabled else colors.MENU_TEXT_DISABLED,
                 bg = colors.MENU_ACCENT if enabled else colors.MENU_BG,
             )
@@ -254,7 +270,7 @@ class MainMenuState(BaseGameState):
             console.print(
                 row_x + key_width + 2,
                 row,
-                desc,
+                command.description,
                 fg = fg,
             )
 
@@ -268,26 +284,27 @@ class MainMenuState(BaseGameState):
         )
 
     def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
-        match event.sym:
-            case keys.KEY_NEW_GAME:
-                engine = new_game()
-                return MainGameState(engine)
+        key = event.sym
 
-            case keys.KEY_QUIT_GAME:
-                raise SystemExit()
+        if key in keys.NEW_GAME:
+            engine = new_game()
+            return MainGameState(engine)
 
-            case keys.KEY_CONTINUE:
-                if not config.SAVE_PATH.exists():
-                    return PopupMessageState(self, "No saved game to load.")
+        if key in keys.QUIT:
+            raise SystemExit()
 
-                try:
-                    return load_game(config.SAVE_PATH)
+        if key in keys.CONTINUE:
+            if not config.SAVE_PATH.exists():
+                return PopupMessageState(self, "No saved game to load.")
 
-                except FileNotFoundError:
-                    return PopupMessageState(self, "No saved game to load.")
+            try:
+                return load_game(config.SAVE_PATH)
 
-                except (RuntimeError, OSError) as ex:
-                    return PopupMessageState(self, f"Failed to load save:\n{ex}")
+            except FileNotFoundError:
+                return PopupMessageState(self, "No saved game to load.")
+
+            except (RuntimeError, OSError) as ex:
+                return PopupMessageState(self, f"Failed to load save:\n{ex}")
 
         return None
 
@@ -361,22 +378,26 @@ class MainGameState(GameState):
         key = event.sym
 
         # Part-8. Exercise 2: Scroll the message panel
-        if key == keys.LOG_SCROLL_UP:
+        if key in keys.LOG_SCROLL_UP:
             MessageLog.scroll_up()
             return None
 
-        if key == keys.LOG_SCROLL_DOWN:
+        if key in keys.LOG_SCROLL_DOWN:
             MessageLog.scroll_down()
             return None
 
-        if key in keys.MOVE_KEYS:
-            dx, dy = keys.MOVE_KEYS[key]
+        direction = keys.move_direction(key)
+        if direction is not None:
+            dx, dy = direction
             return BumpAction(dx, dy)
 
-        if key in keys.WAIT_KEYS:
+        if key in keys.WAIT:
             return WaitAction()
 
-        if key == keys.KEY_QUIT_GAME:
+        if key in keys.HELP:
+            return PopupMessageState(self, _help_text(), title="Help")
+
+        if key in keys.MAIN_MENU:
             try:
                 self.engine.save_as(config.SAVE_PATH, self)
                 print(f"Game saved at {config.SAVE_PATH}.")
@@ -390,13 +411,13 @@ class MainGameState(GameState):
 
             return MainMenuState()
 
-        if key == keys.KEY_PICKUP:
+        if key in keys.PICKUP:
             return PickupAction()
 
-        if key == keys.KEY_INVENTORY:
+        if key in keys.INVENTORY:
             return InventoryUseState(self.engine)
 
-        if key == keys.KEY_DROP:
+        if key in keys.DROP:
             return InventoryDropState(self.engine)
 
         # Part-10. Exercise 3: Persistent item keys
@@ -405,6 +426,10 @@ class MainGameState(GameState):
                 return self.use_item(item)
 
         return None
+
+    def on_render(self, console: tcod.console.Console) -> None:
+        super().on_render(console)
+        hud.render_help_hint(console)
 
 
 class GameOverState(GameState):
@@ -428,7 +453,7 @@ class GameOverState(GameState):
         title   = f" {self.TITLE} "
         message = "The dungeon claims another adventurer"
         # Part-13. Exercise 1: Return to main menu on death
-        hint_key  = key_label(keys.KEY_QUIT_GAME)
+        hint_key  = keys.QUIT.label
         hint_text = "Return to menu"
         hint      = f"{hint_key} {hint_text}"
         width   = max(len(title) + 4, len(message) + 6, len(hint) + 6)
@@ -479,7 +504,7 @@ class GameOverState(GameState):
         )
 
     def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
-        if event.sym == keys.KEY_QUIT_GAME:
+        if event.sym in keys.QUIT:
             return MainMenuState()  # Part-13. Exercise 1: Return to main menu on death
 
         return None
@@ -663,15 +688,14 @@ class InventoryState(ActionModalState):
     def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
         player = self.engine.player
         key = event.sym
+        if key in keys.EXIT:
+            return MainGameState(self.engine)
 
         # Part-10. Exercise 1: Item stacking
         # Part-10. Exercise 3: Persistent item keys
         for stack in self.stack_items(player.inventory.items):
             if stack[0].key is not None and stack[0].key == key:
                 return self.on_item_selected(stack[0])
-
-        if key == keys.KEY_EXIT:
-            return MainGameState(self.engine)
 
         # Part-10. Exercise 3: Persistent item keys
         if ord("a") <= int(key) <= ord("z"):
@@ -726,7 +750,8 @@ class SelectIndexState(ActionModalState):
 
     def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
         key = event.sym
-        if key in keys.MOVE_KEYS:
+        direction = keys.move_direction(key)
+        if direction is not None:
             modifier = 1
             if event.mod & keys.CURSOR_FAST:
                 modifier *= 5
@@ -734,21 +759,21 @@ class SelectIndexState(ActionModalState):
                 modifier *= 10
 
             x, y = self.engine.mouse_location
-            dx, dy = keys.MOVE_KEYS[key]
+            dx, dy = direction
             x = max(0, min(x + dx * modifier, self.engine.game_map.width - 1))
             y = max(0, min(y + dy * modifier, self.engine.game_map.height - 1))
             self.engine.mouse_location = x, y
 
             return None
 
-        if key in keys.KEY_SELECT:
+        if key in keys.SELECT:
             x, y = self.engine.mouse_location
             if self.engine.game_map.in_bounds(x, y):
                 return self.on_index_selected(x, y)
 
             return None
 
-        if key == keys.KEY_EXIT:
+        if key in keys.EXIT:
             return MainGameState(self.engine)
 
         return super().event_keydown(event)
