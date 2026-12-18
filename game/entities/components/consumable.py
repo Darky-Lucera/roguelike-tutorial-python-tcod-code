@@ -8,6 +8,7 @@ from game.actions import (
     ItemAction,
     TargetRequest,
 )
+from game.animations import Animations, Projectile
 from game.data import colors
 from game.entities.components.ai import ConfusedEnemy
 from game.entities.components.base_component import ItemComponent
@@ -143,16 +144,30 @@ class LightningDamageConsumable(Consumable):
                     target = actor
                     closest_distance = distance
 
-        if target:
-            MessageLog.add_message(
-                f"A lightning bolt strikes the {target.name} for {self.damage:.1f} damage!",
-                colors.PLAYER_ATTACK,
-            )
-            target.fighter.take_damage(self.damage, source=consumer)
-            self.consume()
-
-        else:
+        if target is None:
             raise Impossible("No enemy in sight to strike.")
+
+        self.consume()
+        Animations.add(
+            Projectile(
+                start     = (consumer.x, consumer.y),
+                end       = (target.x, target.y),
+                color     = colors.LIGHTNING_BOLT,
+                trail     = True,
+                on_finish = lambda: self.strike(target, consumer),
+            ),
+            engine.game_map,
+        )
+
+    def strike(self, target: Actor, consumer: Actor) -> None:
+        if not target.is_alive:
+            return
+
+        MessageLog.add_message(
+            f"A lightning bolt strikes the {target.name} for {self.damage:.1f} damage!",
+            colors.PLAYER_ATTACK,
+        )
+        target.fighter.take_damage(self.damage, source=consumer)
 
 
 class ConfusionConsumable(Consumable):

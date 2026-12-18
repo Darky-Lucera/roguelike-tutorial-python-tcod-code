@@ -62,6 +62,13 @@ FOV_RADIUS = 10  # Part-4. Exercise 1: Variable torch radius
 FADING_MEMORY   = False
 MEMORY_DURATION = 10
 
+# Animations
+FRAME_TIME               = 1 / 60  # seconds between frames while animating
+PROJECTILE_SPEED         = 20.0    # tiles per second
+PROJECTILE_MAX_DURATION  = 0.33    # seconds
+ANIMATION_STAGGER        = 0.05    # seconds between the starts of two animations
+ANIMATION_DURATION_SCALE = 1.0     # 0.0 resolves every animation at once
+
 # Combat
 DEFAULT_CRITICAL_CHANCE     = 0.1
 DEFAULT_CRITICAL_MULTIPLIER = 2.0

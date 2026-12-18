@@ -37,6 +37,12 @@ SWORD         = "/"
 LEATHER_ARMOR = "["
 CHAIN_MAIL    = "["
 
+# Projectile sprites, by direction of travel
+PROJECTILE_HORIZONTAL = "-"
+PROJECTILE_VERTICAL   = "|"
+PROJECTILE_RISING     = "/"
+PROJECTILE_FALLING    = "\\"
+
 # Stairs
 DOWN_STAIRS = ">"
 UP_STAIRS   = "<"

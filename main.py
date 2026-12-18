@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import math
+import time
 from collections.abc import Callable
 
 import tcod
@@ -9,6 +10,7 @@ import tcod
 from game.data import config, keys
 from game.game_states import (
     ActionModalState,
+    AnimationState,
     BaseGameState,
     GameOverState,
     GameState,
@@ -139,12 +141,20 @@ def run(
     zoom           = min(preferred_zoom, max_zoom(context, tileset))
     console        = new_console(context, zoom)
     try:
+        previous_time = time.monotonic()
         while True:
+            now           = time.monotonic()
+            delta_time    = now - previous_time
+            previous_time = now
+
+            state = state.update(delta_time)
+
             console.clear()
             state.on_render(console = console)
             context.present(console)
 
-            for event in tcod.event.wait():
+            timeout = state.frame_timeout
+            for event in tcod.event.wait(timeout=timeout):
                 event = context.convert_event(event)
                 if isinstance(event, tcod.event.WindowResized):
                     zoom    = min(preferred_zoom, max_zoom(context, tileset))
@@ -171,6 +181,10 @@ def run(
 
                 state = state.handle_events(event)
 
+            # Time spent waiting for the player must not count as animation time
+            if timeout is None:
+                previous_time = time.monotonic()
+
     except SystemExit:
         save_zoom(preferred_zoom)  # Part-22. Exercise 1: Remember the zoom
         if on_exit is not None:
@@ -179,6 +193,9 @@ def run(
 
 
 def save_game(state: BaseGameState) -> None:
+    if isinstance(state, AnimationState):
+        state = state.finish_now()
+
     while isinstance(state, PopupMessageState):
         state = state.parent
 

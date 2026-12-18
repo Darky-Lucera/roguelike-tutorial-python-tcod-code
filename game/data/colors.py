@@ -62,6 +62,9 @@ SWORD               = Color(  0, 191, 255)
 LEATHER_ARMOR       = Color(139,  69,  19)
 CHAIN_MAIL          = Color(139,  69,  19)
 
+# Animation colors
+LIGHTNING_BOLT       = Color(255, 255,   0)
+
 # Map colors: unseen
 UNSEEN_FG           = Color(255, 255, 255)
 UNSEEN_BG           = Color(  0,   0,   0)
