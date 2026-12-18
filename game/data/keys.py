@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import tomllib
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -207,46 +208,55 @@ ITEM_KEYS = Command(
 )
 
 
-def load_bindings(path: Path) -> None:
-    """Replace the default keys with the ones in a TOML file, if the file exists."""
+# Part-28. Exercise 1: Key file problems on screen
+def load_bindings(path: Path) -> list[str]:
+    """Replace the default keys with the ones in a TOML file, and return the problems found."""
+    problems: list[str] = []
+
+    def report(problem: str) -> None:
+        logger.warning("%s: %s", path, problem)
+        problems.append(problem)
+
     if not path.exists():
-        return
+        return problems
 
     try:
         text = path.read_text(encoding="utf-8-sig", errors="replace")
         data = tomllib.loads(text)
 
     except (OSError, tomllib.TOMLDecodeError) as ex:
-        logger.warning("Could not read %s, using the default keys: %s", path, ex)
-        return
+        report(f"Could not read the file, using the default keys: {ex}")
+        return problems
 
     for name in data:
         if name != "keys":
-            logger.warning("%s: %r is not inside [keys], ignored.", path, name)
+            report(f"{name!r} is not inside [keys], ignored.")
 
     bindings = data.get("keys", {})
     if not isinstance(bindings, dict):
-        logger.warning("%s: [keys] must be a table, using the default keys.", path)
-        return
+        report("[keys] must be a table, using the default keys.")
+        return problems
 
     default_keys = {command: command.syms for command in COMMANDS.values()}
     for name, key_names in bindings.items():
         command = COMMANDS.get(name)
         if command is None:
-            logger.warning("%s: unknown command %r, ignored.", path, name)
+            report(f"Unknown command {name!r}, ignored.")
             continue
 
         syms = _parse_keys(key_names)
         if syms is None:
-            logger.warning("%s: bad keys for %r, keeping %s.", path, name, command.label)
+            report(f"Bad keys for {name!r}, keeping {command.label}.")
             continue
 
         command.syms = syms
 
-    if _has_shared_keys(path):
-        logger.warning("%s: two commands share a key, using the default keys.", path)
+    if _has_shared_keys(report):
+        report("Two commands share a key, using the default keys.")
         for command, syms in default_keys.items():
             command.syms = syms
+
+    return problems
 
 
 def _parse_keys(key_names: object) -> list[tcod.event.KeySym] | None:
@@ -267,7 +277,8 @@ def _parse_keys(key_names: object) -> list[tcod.event.KeySym] | None:
     return syms
 
 
-def _has_shared_keys(path: Path) -> bool:
+# Part-28. Exercise 1: Key file problems on screen
+def _has_shared_keys(report: Callable[[str], None]) -> bool:
     # Each screen reads only its own keys, so two screens may share a key
     screens = {
         "play":      [*GAME_COMMANDS, ITEM_KEYS],
@@ -283,9 +294,9 @@ def _has_shared_keys(path: Path) -> bool:
             for sym in command.syms:
                 owner = owners.setdefault(sym, command)
                 if owner is not command:
-                    logger.warning(
-                        "%s: in the %s screen, %s is used by both %r and %r.",
-                        path, screen, key_label(sym), owner.description, command.description,
+                    report(
+                        f"In the {screen} screen, {key_label(sym)} is used by both "
+                        f"{owner.description!r} and {command.description!r}."
                     )
                     shared = True
 
