@@ -51,10 +51,27 @@ troll = Actor(
     name            = "Troll",
     ai              = HostileEnemy(),
     # Part-7. Exercise 3: Flee behavior
-    fighter         = Fighter(hp=12.0, defense=0.0, strength=3.0, flee_threshold=0.6),
+    fighter         = Fighter(
+        hp             = 12.0,
+        defense        = 0.0,
+        strength       = 3.0,
+        flee_threshold = 0.6,
+        regeneration   = 1.0,  # Part-18. Exercise 3: The regenerating troll
+    ),
     # Part-10. Exercise 2: Backpack growing scroll
     inventory       = Inventory(capacity=0, max_capacity=0),
     level           = Level(xp_given=36),
+)
+
+# Part-18. Exercise 2: New monster: Ghoul
+ghoul = Actor(
+    char            = sprites.GHOUL,
+    color           = colors.GHOUL,
+    name            = "Ghoul",
+    ai              = HostileEnemy(),
+    fighter         = Fighter(hp=14.0, defense=0.0, strength=5.0, lifesteal=0.75),
+    inventory       = Inventory(capacity=0, max_capacity=0),
+    level           = Level(xp_given=75),
 )
 
 ogre = Actor(
@@ -72,7 +89,8 @@ ogre = Actor(
 monster_chances = {
     troll: [(1, 80), (6, 50), (9, 40)],
     orc:   [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
-    ogre:  [(6,  5), (8, 15), (9, 30)],
+    ogre:  [(7, 15), (9, 30)],
+    ghoul: [(6,  5), (8, 15), (9, 30)],  # Part-18. Exercise 2: New monster: Ghoul
 }
 
 # Items

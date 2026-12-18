@@ -5,6 +5,7 @@ PLAYER  = "@"
 ORC     = "o"
 TROLL   = "T"
 OGRE    = "O"
+GHOUL   = "g"  # Part-18. Exercise 2: New monster: Ghoul
 
 CORPSE  = "%"
 CHEST   = "$" # Part-5. Exercise 3: Passive blocking entities

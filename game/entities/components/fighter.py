@@ -25,6 +25,10 @@ class Fighter(ActorComponent):
         critical_multiplier: float = config.DEFAULT_CRITICAL_MULTIPLIER,
         # Part-7. Exercise 3: Flee behavior
         flee_threshold: float      = 0.0,
+        # Part-18. Exercise 2: New monster: Ghoul
+        lifesteal: float           = 0.0,
+        # Part-18. Exercise 3: The regenerating troll
+        regeneration: float        = 0.0,
     ) -> None:
         self.max_hp              = float(hp)
         self._hp: float          = float(hp)
@@ -33,6 +37,8 @@ class Fighter(ActorComponent):
         self.critical_chance     = float(critical_chance)
         self.critical_multiplier = float(critical_multiplier)
         self.flee_threshold      = float(flee_threshold)
+        self.lifesteal           = float(lifesteal)     # Part-18. Exercise 2: New monster: Ghoul
+        self.regeneration        = float(regeneration)  # Part-18. Exercise 3: The regenerating troll
 
     @property
     def hp(self) -> float:
@@ -87,6 +93,10 @@ class Fighter(ActorComponent):
         if self.hp == 0:
             self.die(source)
 
+    # Part-18. Exercise 3: The regenerating troll
+    def regenerate(self) -> None:
+        self.heal(self.regeneration)
+
     # Part-7. Exercise 3: Flee behavior
     def should_flee(self) -> bool:
         return self.flee_threshold > 0.0 and self.hp / self.max_hp < self.flee_threshold
@@ -109,4 +119,10 @@ class Fighter(ActorComponent):
             MessageLog.add_message("Critical hit!", attack_color)
 
         MessageLog.add_message(f"{attack_msg} for {damage:.1f} hit points.", attack_color)
+        target_hp = target.fighter.hp  # Part-18. Exercise 2: New monster: Ghoul
         target.fighter.take_damage(damage, source=self.entity)
+
+        # Part-18. Exercise 2: New monster: Ghoul
+        if self.lifesteal > 0:
+            drained_life = min(damage, target_hp) * self.lifesteal
+            self.heal(drained_life)

@@ -32,6 +32,7 @@ PLAYER              = Color(255, 255, 255)
 ORC                 = Color( 63, 127,  63)
 TROLL               = Color(  0, 127,   0)
 OGRE                = Color(130, 110,  70)
+GHOUL               = Color(127, 191, 127)  # Part-18. Exercise 2: New monster: Ghoul
 
 CORPSE              = Color(191,   0,   0)
 

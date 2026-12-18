@@ -55,6 +55,7 @@ class HostileEnemy(BaseAI):
     def __init__(self) -> None:
         super().__init__()
         self.target_position: tuple[int, int] | None = None
+        self.home: tuple[int, int] | None = None   # Part-18. Exercise 4: A guardian that holds its post
 
     def perform(self, engine: Engine, entity: Actor) -> None:
         # Part-6. Exercise 1: Monsters that remember
@@ -66,7 +67,7 @@ class HostileEnemy(BaseAI):
 
             # Part-7. Exercise 3: Flee behavior
             if entity.fighter.should_flee():
-                entity.ai = CowardEnemy()
+                entity.ai = CowardEnemy(previous_ai=self)
                 entity.ai.entity = entity
                 MessageLog.add_message(f"The {entity.name} flees!", colors.ENEMY_FLEE)
                 entity.ai.perform(engine, entity)
@@ -83,10 +84,12 @@ class HostileEnemy(BaseAI):
         elif (entity.x, entity.y) == self.target_position:
             self.target_position = None
 
-        if self.target_position is None:
+        # Part-18. Exercise 4: A guardian that holds its post
+        destination = self.target_position or self.home
+        if destination is None:
             return
 
-        path = self.get_path_to(engine, entity, *self.target_position)
+        path = self.get_path_to(engine, entity, *destination)
         if path:
             dest_x, dest_y = path[0]
             MovementAction(
@@ -98,7 +101,25 @@ class HostileEnemy(BaseAI):
 # Part-7. Exercise 3: Flee behavior
 class CowardEnemy(BaseAI):
 
+    # Part-18. Exercise 3: The regenerating troll
+    def __init__(self, previous_ai: BaseAI) -> None:
+        super().__init__()
+        self.previous_ai = previous_ai
+
     def perform(self, engine: Engine, entity: Actor) -> None:
+        # Part-18. Exercise 3: The regenerating troll
+        fighter  = entity.fighter
+        adjacent = max(
+                    abs(entity.x - engine.player.x),
+                    abs(entity.y - engine.player.y)
+                   ) <= 1
+
+        if fighter.hp >= fighter.max_hp or (adjacent and not fighter.should_flee()):
+            entity.ai = self.previous_ai
+            entity.ai.perform(engine, entity)
+            return
+
+        # Otherwise, keep fleeing
         if not engine.game_map.visible[entity.x, entity.y]:
             return  # Out of player FOV; cannot act.
 
