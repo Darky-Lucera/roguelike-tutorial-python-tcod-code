@@ -6,6 +6,7 @@ from game.entities.components.consumable import (
     BackpackConsumable,  # Part-10. Exercise 2: Backpack growing scroll
     ConfusionConsumable,
     DrainConsumable,  # Part-11. Exercise 2: Drain scroll
+    FireballDamageConsumable,
     HealingConsumable,
     LightningDamageConsumable,
     MappingConsumable,  # Part-11. Exercise 1: Scroll of mapping
@@ -97,6 +98,15 @@ confusion_scroll = Item(
     key        = keys.CONFUSION_SCROLL,      # Part-10. Exercise 4: Item hotkey constants and key_label
 )
 
+fireball_scroll = Item(
+    char       = sprites.FIREBALL_SCROLL,
+    color      = colors.FIREBALL_SCROLL,
+    name       = "Fireball Scroll",
+    consumable = FireballDamageConsumable(damage=20.0, radius=3),
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.FIREBALL_SCROLL,       # Part-10. Exercise 4: Item hotkey constants and key_label
+)
+
 lightning_scroll = Item(
     char       = sprites.LIGHTNING_SCROLL,
     color      = colors.LIGHTNING_SCROLL,
@@ -142,6 +152,7 @@ item_chances = [
     (chest,            60),
     (backpack_scroll,  20),  # Part-10. Exercise 2: Backpack growing scroll
     (confusion_scroll, 15),
+    (fireball_scroll,  15),
     (lightning_scroll, 15),
     (mapping_scroll,   15),  # Part-11. Exercise 1: Scroll of mapping
     (drain_scroll,     15),  # Part-11. Exercise 2: Drain scroll

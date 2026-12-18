@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from game import dice
 from game.actions import (
+    AreaTargetRequest,
     ItemAction,
     TargetRequest,
 )
@@ -192,6 +193,50 @@ class ConfusionConsumable(Consumable):
                 previous_ai     = target.ai,
                 turns_remaining = self.number_of_turns,
             )
+        self.consume()
+
+
+class FireballDamageConsumable(Consumable):
+
+    def __init__(self, damage: float, radius: int) -> None:
+        self.damage = damage
+        self.radius = radius
+
+    def get_action(self, _consumer: Actor, _engine: Engine) -> AreaTargetRequest:
+        return AreaTargetRequest(
+            item   = self.entity,
+            prompt = "Select a target location.",
+            radius = self.radius,
+            color  = colors.FIREBALL_AOE,
+        )
+
+    def activate(self, action: ItemAction, engine: Engine, _consumer: Actor) -> None:
+        if action.target_pos is None:
+            raise Impossible("You need to select a target")
+
+        target_pos = action.target_pos
+
+        if not engine.game_map.visible[target_pos]:
+            raise Impossible("You cannot target an area you cannot see.")
+
+        x, y = target_pos
+        target_area = engine.game_map.get_aoe_weights_in_radius(x, y, self.radius)
+        targets_hit = False
+        for actor in engine.game_map.actors:
+            weight = float(target_area[actor.x, actor.y])
+            if weight > 0.0:
+                damage = self.damage * weight
+                MessageLog.add_message(
+                    f"The {actor.name} is engulfed in a fiery explosion,"
+                    f" taking {damage:.1f} damage!",
+                    colors.PLAYER_ATTACK,
+                )
+                actor.fighter.take_damage(damage)
+                targets_hit = True
+
+        if not targets_hit:
+            raise Impossible("There are no targets in the radius.")
+
         self.consume()
 
 
