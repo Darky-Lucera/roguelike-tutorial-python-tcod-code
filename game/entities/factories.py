@@ -56,7 +56,13 @@ chest = Item(
     char       = sprites.CHEST,
     color      = colors.CHEST,
     name       = "Chest",
-    consumable = TreasureConsumable(value=10),
+    # Part-9. Exercise 1: Chests with surprises
+    consumable = TreasureConsumable(
+        min_value   = 5,
+        max_value   = 20,
+        trap_chance = 0.1,
+        trap_damage = 5.0,
+    ),
 )
 
 item_chances = [
