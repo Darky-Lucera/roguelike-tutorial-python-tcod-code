@@ -3,6 +3,8 @@ from __future__ import annotations
 import copy
 import os
 import random
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 from game import dice
 from game.data import colors, config
@@ -10,6 +12,9 @@ from game.engine import Engine
 from game.entities import factories
 from game.map.map_generator import generate_dungeon
 from game.message_log import MessageLog
+
+if TYPE_CHECKING:
+    from game.game_states import BaseGameState
 
 
 def new_game() -> Engine:
@@ -51,3 +56,18 @@ def new_game() -> Engine:
     )
 
     return engine
+
+
+def load_game(filename: str | Path) -> BaseGameState:
+    """Load a save file and return the saved game state."""
+    path = Path(filename)
+    if not path.exists():
+        raise FileNotFoundError(f"No save file found at {filename!r}")
+
+    try:
+        return Engine.load(path)
+
+    except Exception as ex:  # pylint: disable=broad-exception-caught
+        backup_path = path.with_suffix(path.suffix + ".bak")
+        path.replace(backup_path)
+        raise RuntimeError(f"Save file could not be loaded and was moved to {backup_path}.") from ex

@@ -51,6 +51,7 @@ KEY_PICKUP      = tcod.event.KeySym.G
 KEY_INVENTORY   = tcod.event.KeySym.I
 KEY_DROP        = tcod.event.KeySym.D
 KEY_NEW_GAME    = tcod.event.KeySym.N
+KEY_CONTINUE    = tcod.event.KeySym.C
 
 # Part-10. Exercise 4: Item hotkey constants and key_label
 HEALTH_POTION    = tcod.event.KeySym.H

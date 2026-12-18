@@ -5,6 +5,8 @@ from pathlib import Path
 # Paths
 _ROOT     = Path(__file__).parent.parent.parent
 RES_DIR   = _ROOT / "res"
+SAVE_DIR  = _ROOT / "savegames"
+SAVE_PATH = SAVE_DIR / "savegame.sav"
 
 # Screen / window
 SCREEN_WIDTH  = 80

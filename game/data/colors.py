@@ -131,3 +131,10 @@ MENU_BG                = Color(  0,   0,   0)
 MENU_ACCENT            = Color(192, 168,  32)
 MENU_ROW_BG            = Color( 34,  30,  12)
 MENU_DIM               = Color(184, 176, 112)
+
+# Popup colors
+POPUP_FRAME = Color(255, 245, 160)
+POPUP_BG    = Color( 14,  18,  26)
+POPUP_TITLE = Color(255, 245, 160)
+POPUP_TEXT  = Color(232, 240, 255)
+POPUP_DIM   = Color(160, 176, 200)
