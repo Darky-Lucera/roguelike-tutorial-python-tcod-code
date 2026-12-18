@@ -57,11 +57,23 @@ troll = Actor(
     level           = Level(xp_given=36),
 )
 
-# Part-5. Exercise 2: Weighted monster table
-monster_chances = [
-    (orc,   25),
-    (troll, 75),
-]
+ogre = Actor(
+    char            = sprites.OGRE,
+    color           = colors.OGRE,
+    name            = "Ogre",
+    ai              = HostileEnemy(),
+    fighter         = Fighter(hp=30.0, defense=1.0, strength=6.0),
+    # Part-10. Exercise 2: Backpack growing scroll
+    inventory       = Inventory(capacity=0, max_capacity=0),
+    level           = Level(xp_given=100),
+)
+
+# Spawn weights by floor: (floor_minimum, weight), sorted by floor
+monster_chances = {
+    troll: [(1, 80), (6, 50), (9, 40)],
+    orc:   [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
+    ogre:  [(6,  5), (8, 15), (9, 30)],
+}
 
 # Items
 health_potion = Item(
@@ -156,17 +168,18 @@ teleport_scroll = Item(
     key        = keys.TELEPORT_SCROLL,      # Part-10. Exercise 4: Item hotkey constants and key_label
 )
 
-item_chances = [
-    (health_potion,    40),
-    (chest,            60),
-    (backpack_scroll,  20),  # Part-10. Exercise 2: Backpack growing scroll
-    (confusion_scroll, 15),
-    (fireball_scroll,  15),
-    (lightning_scroll, 15),
-    (mapping_scroll,   15),  # Part-11. Exercise 1: Scroll of mapping
-    (drain_scroll,     15),  # Part-11. Exercise 2: Drain scroll
-    (teleport_scroll,  15),  # Part-11. Exercise 3: Teleport scroll
-]
+# Spawn weights by floor: (floor_minimum, weight), sorted by floor
+item_chances = {
+    health_potion:    [(1, 15)],
+    chest:            [(1, 25)],
+    confusion_scroll: [(2, 10)],
+    mapping_scroll:   [(3, 10)],   # Part-11. Exercise 1: Scroll of mapping
+    backpack_scroll:  [(3, 10)],   # Part-10. Exercise 2: Backpack growing scroll
+    drain_scroll:     [(4, 10)],   # Part-11. Exercise 2: Drain scroll
+    lightning_scroll: [(5, 15)],
+    teleport_scroll:  [(6, 10)],   # Part-11. Exercise 3: Teleport scroll
+    fireball_scroll:  [(7, 15)],
+}
 
 down_stairs = Stairs(
     char      = sprites.DOWN_STAIRS,

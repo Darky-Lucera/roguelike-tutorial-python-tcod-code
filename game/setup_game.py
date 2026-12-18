@@ -35,17 +35,12 @@ def new_game() -> Engine:
         memory_duration = config.MEMORY_DURATION,
     )
     engine.game_world = GameWorld(
-        engine                = engine,
-        max_rooms             = config.MAX_ROOMS,
-        room_min_size         = config.ROOM_MIN_SIZE,
-        room_max_size         = config.ROOM_MAX_SIZE,
-        map_width             = config.MAP_WIDTH,
-        map_height            = config.MAP_HEIGHT,
-        min_monsters_per_room = config.MIN_MONSTERS_PER_ROOM,
-        max_monsters_per_room = config.MAX_MONSTERS_PER_ROOM,
-        min_items_per_room    = config.MIN_ITEMS_PER_ROOM,
-        max_items_per_room    = config.MAX_ITEMS_PER_ROOM,
-        seed                  = seed,
+        engine        = engine,
+        room_min_size = config.ROOM_MIN_SIZE,
+        room_max_size = config.ROOM_MAX_SIZE,
+        map_width     = config.MAP_WIDTH,
+        map_height    = config.MAP_HEIGHT,
+        seed          = seed,
     )
     engine.game_world.generate_floor()
     engine.update_fov()
