@@ -299,13 +299,19 @@ class MainMenuState(BaseGameState):
                 return PopupMessageState(self, "No saved game to load.")
 
             try:
-                return load_game(config.SAVE_PATH)
+                state = load_game(config.SAVE_PATH)
 
             except FileNotFoundError:
                 return PopupMessageState(self, "No saved game to load.")
 
             except (RuntimeError, OSError) as ex:
                 return PopupMessageState(self, f"Failed to load save:\n{ex}")
+
+            # Part-17. Exercise 2: XP from exploration
+            if isinstance(state, MainGameState) and state.engine.player.level.requires_level_up:
+                return LevelUpState(state.engine)
+
+            return state
 
         return None
 

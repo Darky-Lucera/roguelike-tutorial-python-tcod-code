@@ -19,6 +19,7 @@ APP_ID        = "com.tutorial.roguelike"
 HUD_HEIGHT     = 6
 HUD_Y          = SCREEN_HEIGHT - HUD_HEIGHT  # the first row of the panel
 BAR_WIDTH      = 24
+XP_LEVEL_WIDTH = 4  # Part-17. Exercise 1: XP display
 
 # Map generation
 MAP_WIDTH             = 80
@@ -50,3 +51,15 @@ DEFAULT_LEVEL_UP_FACTOR = 100
 LEVEL_STAT_HP       = 20.0
 LEVEL_STAT_STRENGTH = 1.0
 LEVEL_STAT_DEFENSE  = 1.0
+
+# Part-17. Exercise 2: XP from exploration
+EXPLORATION_MILESTONES = (0.25, 0.50, 0.75, 1.00)
+EXPLORATION_MESSAGES = (
+    "You have explored 25% of this floor. You gain {xp} XP.",
+    "You have explored half of this floor. You gain {xp} XP.",
+    "You have explored 75% of this floor. You gain {xp} XP.",
+    "You have fully explored this floor! You gain {xp} XP.",
+)
+EXPLORATION_XP_BASE  = 13
+EXPLORATION_XP_TIER  = 8
+DESCENT_XP_PER_FLOOR = 50

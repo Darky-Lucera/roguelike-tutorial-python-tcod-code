@@ -3,7 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
-from game.data import colors
+from game.data import colors, config
 from game.data.keys import key_label
 from game.entities.entity import Actor, Item, StairsDirection
 from game.exceptions import Impossible
@@ -172,6 +172,16 @@ class TakeStairsAction(Action):
             raise Impossible("There are no stairs here.")
 
         if stairs.direction == StairsDirection.DOWN:
+            # Part-17. Exercise 2: XP from exploration
+            if not engine.game_map.descent_xp_awarded:
+                xp_reward = config.DESCENT_XP_PER_FLOOR * engine.game_world.current_floor
+                entity.level.add_xp(xp_reward)
+                engine.game_map.descent_xp_awarded = True
+                MessageLog.add_message(
+                    f"You descend deeper into the dungeon. You gain {xp_reward} XP.",
+                    colors.DESCEND,
+                )
+
             engine.game_world.descend_floor()
             MessageLog.add_message("You descend the staircase.", colors.DESCEND)
             return

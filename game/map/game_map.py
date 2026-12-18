@@ -43,6 +43,12 @@ class GameMap:
         self.mapped_tiles = np.full((width, height), fill_value=False, order="F")
         self.revealed     = np.full((width, height), fill_value=False, order="F")
 
+        # Part-17. Exercise 2: XP from exploration
+        self.seen = np.full((width, height), fill_value=False, order="F")
+        self.explorable_tiles: int = 0
+        self.exploration_milestones = [False, False, False, False]
+        self.descent_xp_awarded = False
+
     @property
     def actors(self) -> Iterator[Actor]:
         yield from (
