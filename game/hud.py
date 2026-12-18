@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
-from game.data import colors
+from game.data import colors, config
 from game.entities.entity import Actor
 
 if TYPE_CHECKING:
@@ -12,14 +12,11 @@ if TYPE_CHECKING:
     from game.entities.entity import Entity
     from game.map.game_map import GameMap
 
-HUD_HEIGHT = 6
-HUD_Y      = 50 - HUD_HEIGHT  # the first row of the panel; the screen has 50 rows
-
 
 def render_panel(
     console: Console,
-    y: int      = HUD_Y,
-    height: int = HUD_HEIGHT,
+    y: int      = config.HUD_Y,
+    height: int = config.HUD_HEIGHT,
 ) -> None:
     console.draw_rect(
         x      = 0,
@@ -36,7 +33,7 @@ def render_bar(
     current_value: float,
     maximum_value: float,
     total_width: int,
-    y: int = HUD_Y + 1,
+    y: int = config.HUD_Y + 1,
 ) -> None:
     # Part-8. Exercise 1: Colored HP bar
     hp_ratio = float(current_value) / maximum_value
@@ -81,7 +78,7 @@ def render_bar(
 def render_gold(
     console: Console,
     gold: int,
-    y: int = HUD_Y,
+    y: int = config.HUD_Y,
 ) -> None:
     console.print(
         x    = 0,
