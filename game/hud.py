@@ -51,7 +51,7 @@ def _print_bar_text(
 
 def render_panel(
     console: Console,
-    y: int      = config.HUD_Y,
+    y: int,
     height: int = config.HUD_HEIGHT,
 ) -> None:
     console.draw_rect(
@@ -68,8 +68,8 @@ def render_bar(
     console: Console,
     current_value: float,
     maximum_value: float,
+    y: int,
     total_width: int = config.BAR_WIDTH,
-    y: int           = config.HUD_Y + 1,
 ) -> None:
     # Part-8. Exercise 1: Colored HP bar
     hp_ratio = float(current_value) / maximum_value
@@ -122,8 +122,8 @@ def render_xp_bar(
     current_xp: int,
     xp_to_next_level: int,
     current_level: int,
+    y: int,
     total_width: int      = config.BAR_WIDTH,
-    y: int                = config.HUD_Y + 2,
 ) -> None:
     # Part-17. Exercise 1: XP display
     xp_ratio  = min(1.0, float(current_xp) / xp_to_next_level)
@@ -187,8 +187,8 @@ def render_xp_bar(
 def render_gold(
     console: Console,
     gold: int,
+    y: int,
     total_width: int = config.BAR_WIDTH,
-    y: int           = config.HUD_Y,
 ) -> None:
     text = f"$ {gold}"
     console.print(
@@ -202,7 +202,7 @@ def render_gold(
 def render_dungeon_level(
     console: Console,
     dungeon_floor: int,
-    y: int = config.HUD_Y,
+    y: int,
 ) -> None:
     # Part-19. Exercise 2: Final floor label
     if dungeon_floor == config.FINAL_FLOOR:

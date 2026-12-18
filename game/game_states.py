@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import math
 import textwrap
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import tcod
 from tcod.image import Image
@@ -142,6 +142,10 @@ def _help_text() -> str:
     rows.append(("Targeting", ""))
     rows.extend((command.label, command.description) for command in keys.TARGETING_HELP)
     rows.extend(keys.TARGETING_MODIFIERS)
+    rows.append(("", ""))
+
+    rows.append(("Window", ""))
+    rows.extend(keys.WINDOW_HELP)
 
     label_width = max(len(label) for label, _ in rows)
     return "\n".join(f"{label:<{label_width}}  {description}" for label, description in rows)
@@ -232,6 +236,15 @@ class MainMenuState(BaseGameState):
         self.best_runs = best_runs(load_runs(), config.HALL_OF_FAME_SIZE)
 
     def on_render(self, console: tcod.console.Console) -> None:
+        menu = tcod.console.Console(config.SCREEN_WIDTH, config.SCREEN_HEIGHT, order="F")
+        self._render_menu(menu)
+        menu.blit(
+            dest   = console,
+            dest_x = (console.width  - menu.width)  // 2,
+            dest_y = (console.height - menu.height) // 2,
+        )
+
+    def _render_menu(self, console: tcod.console.Console) -> None:
         # Draw the main menu background image
         console.draw_semigraphics(self._bg, 0, 0)
 
@@ -373,6 +386,8 @@ class MainMenuState(BaseGameState):
 
 
 class GameState(BaseGameState):
+    # Shared by every game state, and not saved: pickle keeps only instance attributes
+    last_console: ClassVar[tcod.console.Console | None] = None
 
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
@@ -455,8 +470,15 @@ class GameState(BaseGameState):
         return None
 
     def on_render(self, console: tcod.console.Console) -> None:
+        if console is not GameState.last_console:
+            # A new size or zoom puts another tile under the pointer: ignore it until the mouse moves
+            GameState.last_console = console
+            self.engine.update_mouse_location((-1, -1))
+
+        camera        = self.engine.camera
+        camera.width  = console.width
+        camera.height = console.height - config.HUD_HEIGHT
         self.update_camera()  # Part-21. Exercise 2: Look mode
-        camera   = self.engine.camera
         game_map = self.engine.game_map
         area_x, area_y = camera.visible_area(game_map.width, game_map.height)
 
