@@ -11,6 +11,7 @@ from game.exceptions import Impossible
 from game.message_log import MessageLog
 
 if TYPE_CHECKING:
+    from game.actions import Action
     from game.engine import Engine
     from game.entities.entity import Actor
 
@@ -21,6 +22,10 @@ class Consumable(ItemComponent):
     def on_contact(self, engine: Engine, consumer: Actor) -> None:
         if self.auto_activate:
             ItemAction(item=self.entity).perform(engine, consumer)
+
+    def get_action(self, _consumer: Actor, _engine: Engine) -> Action | None:
+        """Return the action this consumable produces when used."""
+        return ItemAction(item=self.entity)
 
     def activate(self, _action: ItemAction, _engine: Engine, _consumer: Actor) -> None:
         """Apply this consumable's effect. Must be overridden."""

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from game.data import colors
 from game.entities.entity import Actor, Item
+from game.exceptions import Impossible
 from game.message_log import MessageLog
 
 if TYPE_CHECKING:
@@ -108,3 +109,30 @@ class ItemAction(Action):
     def perform(self, engine: Engine, entity: Entity) -> None:
         assert isinstance(entity, Actor)
         self.item.consumable.activate(self, engine, entity)
+
+
+class PickupAction(Action):
+
+    def perform(self, engine: Engine, entity: Entity) -> None:
+        assert isinstance(entity, Actor)
+        inventory = entity.inventory
+
+        for item in engine.game_map.items:
+            if entity.x == item.x and entity.y == item.y:
+                if not inventory.add_item(item, game_map=engine.game_map):
+                    raise Impossible("Your inventory is full.")
+
+                MessageLog.add_message(f"You picked up the {item.name}!")
+                return
+
+        raise Impossible("There is nothing here to pick up.")
+
+
+class DropItem(ItemAction):
+
+    def perform(self, engine: Engine, entity: Entity) -> None:
+        assert isinstance(entity, Actor)
+        if not entity.inventory.drop_item(self.item, engine.game_map):
+            raise Impossible("You don't have that.")
+
+        MessageLog.add_message(f"You dropped the {self.item.name}.")

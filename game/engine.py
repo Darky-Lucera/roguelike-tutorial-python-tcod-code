@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Any
 
 import tcod.constants
 import tcod.event
@@ -11,8 +10,10 @@ from tcod.context import Context
 
 from game import hud
 from game.actions import Action
+from game.data import colors
 from game.entities.entity import Actor
-from game.game_states import GameOverState, GameState, MainGameState
+from game.exceptions import Impossible
+from game.game_states import GameState, MainGameState
 from game.map.game_map import GameMap
 from game.message_log import MessageLog
 
@@ -68,18 +69,20 @@ class Engine:
         # Part-4. Exercise 4: Fading memory
         self.game_map.memory[self.game_map.memory > 0] -= 1
 
-    def handle_events(self, events: Iterable[Any]) -> None:
+    def handle_events(self, events: Iterable[tcod.event.Event]) -> None:
         for event in events:
-            action = self.game_state.handle_events(event)
-            if action is None:
-                continue
-            self.take_turn(action)
+            self.game_state.handle_events(event)
 
-    def take_turn(self, action: Action) -> None:
+    def take_turn(self, action: Action) -> bool:
+        try:
+            action.perform(self, self.player)
+
+        except Impossible as ex:
+            MessageLog.add_message(str(ex), colors.INVALID)
+            return False
+
         # Part-1. Exercise 3: Add a wait action
         self.turn_count += 1
-
-        action.perform(self, self.player)
 
         if self.player.is_alive:
             self.handle_enemy_turns()
@@ -89,9 +92,7 @@ class Engine:
             self.update_memory()
 
         self.update_fov()  # recompute after every action
-
-        if not self.player.is_alive:
-            self.game_state = GameOverState(self)
+        return True
 
     def handle_enemy_turns(self) -> None:
         for actor in list(self.game_map.actors):

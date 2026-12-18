@@ -76,6 +76,23 @@ BAR_TEXT            = WHITE
 HP_BAR_FILLED       = Color(  0,  96,   0)
 HP_BAR_EMPTY        = Color( 64,  16,  16)
 GOLD                = Color(255, 215,   0)
+INVALID             = Color(255, 255,   0)
+
+# Inventory overlay colors
+INVENTORY_MENU_TITLE = Color(255, 245, 160)
+INVENTORY_MENU_TEXT  = Color(232, 255, 255)
+INVENTORY_MENU_DIM   = Color(168, 216, 216)
+INVENTORY_MENU_KEY   = BLACK
+
+INVENTORY_USE_FG     = Color( 80, 255, 184)
+INVENTORY_USE_BG     = Color(  5,  36,  30)
+INVENTORY_USE_ACCENT = Color( 32, 168, 112)
+INVENTORY_USE_ROW_BG = Color( 10,  58,  44)
+
+INVENTORY_DROP_FG     = Color(224, 128, 255)
+INVENTORY_DROP_BG     = Color( 38,  14,  58)
+INVENTORY_DROP_ACCENT = Color(160,  80, 232)
+INVENTORY_DROP_ROW_BG = Color( 58,  22,  82)
 
 # Game over screen colors
 GAME_OVER_FRAME     = Color(255,  72,  72)
