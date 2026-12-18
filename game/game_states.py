@@ -455,7 +455,7 @@ class GameState(BaseGameState):
         return None
 
     def on_render(self, console: tcod.console.Console) -> None:
-        self.engine.update_camera()
+        self.update_camera()  # Part-21. Exercise 2: Look mode
         camera   = self.engine.camera
         game_map = self.engine.game_map
         area_x, area_y = camera.visible_area(game_map.width, game_map.height)
@@ -473,6 +473,10 @@ class GameState(BaseGameState):
         )
 
         self.engine.render_hud(console)
+
+    # Part-21. Exercise 2: Look mode
+    def update_camera(self) -> None:
+        self.engine.update_camera()
 
     def on_render_world(self, world: tcod.console.Console) -> None:
         """Draw what is on the map, in map coordinates."""
@@ -535,6 +539,10 @@ class MainGameState(GameState):
 
         if key in keys.STAIRS:
             return TakeStairsAction()
+
+        # Part-21. Exercise 2: Look mode
+        if key in keys.LOOK:
+            return LookState(self.engine)
 
         # Part-10. Exercise 3: Persistent item keys
         for item in self.engine.player.inventory.items:
@@ -1031,6 +1039,10 @@ class SelectIndexState(ActionModalState):
         engine.update_camera()
         engine.mouse_location = player.x, player.y
 
+    # Part-21. Exercise 2: Look mode
+    def update_camera(self) -> None:
+        """Do nothing: here the view follows the cursor, not the player."""
+
     def on_render_world(self, world: tcod.console.Console) -> None:
         super().on_render_world(world)
 
@@ -1050,7 +1062,6 @@ class SelectIndexState(ActionModalState):
                 modifier *= 10
 
             game_map = self.engine.game_map
-            camera   = self.engine.camera
 
             x, y = self.engine.mouse_location
             if not game_map.in_bounds(x, y):
@@ -1058,13 +1069,11 @@ class SelectIndexState(ActionModalState):
                 x, y = self.engine.player.x, self.engine.player.y
 
             dx, dy = direction
-            min_x  = max(0, camera.x)
-            min_y  = max(0, camera.y)
-            max_x  = min(game_map.width,  camera.x + camera.width)  - 1
-            max_y  = min(game_map.height, camera.y + camera.height) - 1
-            x = max(min_x, min(x + dx * modifier, max_x))
-            y = max(min_y, min(y + dy * modifier, max_y))
+            # Part-21. Exercise 2: Look mode
+            x = max(0, min(x + dx * modifier, game_map.width  - 1))
+            y = max(0, min(y + dy * modifier, game_map.height - 1))
             self.engine.mouse_location = x, y
+            self.engine.camera.follow(x, y, game_map.width, game_map.height)
 
             return None
 
@@ -1089,6 +1098,14 @@ class SelectIndexState(ActionModalState):
 
     def on_index_selected(self, x: int, y: int) -> Action | None:
         raise NotImplementedError()
+
+
+# Part-21. Exercise 2: Look mode
+class LookState(SelectIndexState):
+    """Moves the view over the map while the player stays in place."""
+
+    def on_index_selected(self, x: int, y: int) -> Action | None:
+        return None
 
 
 class SingleRangedAttackState(SelectIndexState):
