@@ -6,6 +6,7 @@ ORC     = "o"
 TROLL   = "T"
 OGRE    = "O"
 GHOUL   = "g"  # Part-18. Exercise 2: New monster: Ghoul
+GRAKH   = "G"
 
 CORPSE  = "%"
 CHEST   = "$" # Part-5. Exercise 3: Passive blocking entities
@@ -27,6 +28,8 @@ LIGHTNING_SCROLL = "~"
 MAPPING_SCROLL   = "~"  # Part-11. Exercise 1: Scroll of mapping
 DRAIN_SCROLL     = "~"  # Part-11. Exercise 2: Drain scroll
 TELEPORT_SCROLL  = "~"  # Part-11. Exercise 3: Teleport scroll
+
+DURUM = "&"
 
 # Stairs
 DOWN_STAIRS = ">"

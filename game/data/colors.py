@@ -33,8 +33,10 @@ ORC                 = Color( 63, 127,  63)
 TROLL               = Color(  0, 127,   0)
 OGRE                = Color(130, 110,  70)
 GHOUL               = Color(127, 191, 127)  # Part-18. Exercise 2: New monster: Ghoul
+GRAKH               = Color(160,  32,  32)
 
 CORPSE              = Color(191,   0,   0)
+LOOT                = Color(220, 170,  80)
 
 # Stairs colors
 DOWN_STAIRS         = Color(255, 255, 100)
@@ -44,6 +46,7 @@ UP_STAIRS           = Color(200, 200, 255)
 HEALTH_POTION       = Color(127,   0, 255)
 BACKPACK_SCROLL     = Color(255, 224, 160)  # Part-10. Exercise 2: Backpack growing scroll
 CHEST               = Color(180, 128,  40)  # Part-5. Exercise 3: Passive blocking entities
+DURUM               = Color(220, 170,  80)
 
 CONFUSION_SCROLL    = Color(207,  63, 255)
 FIREBALL_SCROLL     = Color(255,   0,   0)
@@ -128,6 +131,10 @@ GAME_OVER_TITLE     = Color(255, 192, 160)
 GAME_OVER_TEXT      = Color(255, 232, 224)
 GAME_OVER_DIM       = Color(216, 144, 144)
 GAME_OVER_ACCENT    = Color(160,  32,  32)  # Part-13. Exercise 1: Return to main menu on death
+
+# Victory screen colors
+VICTORY_FRAME       = Color(255, 210,  80)
+VICTORY_PANEL_BG    = Color( 36,  28,   4)
 
 # Part-8. Exercise 1: Colored HP bar
 HP_BAR_HEALTHY_FILLED  = Color( 32, 160,  64)

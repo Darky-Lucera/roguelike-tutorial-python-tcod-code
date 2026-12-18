@@ -244,6 +244,34 @@ def place_stairs_guardian(
         guardian_clone.ai.home = guardian_pos
 
 
+def generate_final_floor(
+    map_width: int,
+    map_height: int,
+    player: Entity,
+) -> GameMap:
+    """Generate the boss floor: one room with the up stairs and the boss."""
+    dungeon = GameMap(map_width, map_height)
+
+    room = RectangularRoom(
+        x      = (map_width  - config.BOSS_ROOM_WIDTH)  // 2,
+        y      = (map_height - config.BOSS_ROOM_HEIGHT) // 2,
+        width  = config.BOSS_ROOM_WIDTH,
+        height = config.BOSS_ROOM_HEIGHT,
+    )
+    dungeon.tiles[room.inner] = tile_types.floor
+    dungeon.mapped_tiles[room.outer] = True  # Part-11. Exercise 1: Scroll of mapping
+
+    _, center_y = room.center
+    start = (room.x1 + 2, center_y)
+    player.place(*start, dungeon)
+    dungeon.upstairs_location = start
+    factories.up_stairs.spawn(dungeon, *start)
+
+    factories.grakh.spawn(dungeon, room.x2 - 2, center_y)
+
+    return dungeon
+
+
 def generate_dungeon(
     room_min_size: int,
     room_max_size: int,

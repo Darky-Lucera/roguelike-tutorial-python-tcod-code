@@ -27,6 +27,11 @@ MAP_HEIGHT            = 44
 ROOM_MIN_SIZE         = 7
 ROOM_MAX_SIZE         = 12
 
+# Final floor
+FINAL_FLOOR       = 10
+BOSS_ROOM_WIDTH   = 24
+BOSS_ROOM_HEIGHT  = 14
+
 # Limits by floor: (floor_minimum, value), sorted by floor
 MAX_ROOMS_BY_FLOOR    = [(1, 6), (2, 8), (3, 11), (5, 30)]
 MIN_MONSTERS_BY_FLOOR = [(1, 0)]

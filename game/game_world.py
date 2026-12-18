@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from game.map.map_generator import generate_dungeon
+from game.data import config
+from game.map.map_generator import generate_dungeon, generate_final_floor
 
 if TYPE_CHECKING:
     from game.engine import Engine
@@ -34,16 +35,25 @@ class GameWorld:
 
     def generate_floor(self) -> None:
         self.current_floor += 1
-        self.engine.game_map = generate_dungeon(
-            room_min_size = self.room_min_size,
-            room_max_size = self.room_max_size,
-            map_width     = self.map_width,
-            map_height    = self.map_height,
-            player        = self.engine.player,
-            seed          = self.seed + self.current_floor,
-            current_floor = self.current_floor,
-        )
-        self.floors.append(self.engine.game_map)
+        if self.current_floor == config.FINAL_FLOOR:
+            game_map = generate_final_floor(
+                map_width  = self.map_width,
+                map_height = self.map_height,
+                player     = self.engine.player,
+            )
+        else:
+            game_map = generate_dungeon(
+                room_min_size = self.room_min_size,
+                room_max_size = self.room_max_size,
+                map_width     = self.map_width,
+                map_height    = self.map_height,
+                player        = self.engine.player,
+                seed          = self.seed + self.current_floor,
+                current_floor = self.current_floor,
+            )
+
+        self.engine.game_map = game_map
+        self.floors.append(game_map)
 
     def descend_floor(self) -> None:
         next_floor_index = self.current_floor

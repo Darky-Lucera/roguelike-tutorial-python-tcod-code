@@ -202,6 +202,18 @@ class GameMap:
             if self.visible[entity.x, entity.y] or stays_visible:
                 console.print(entity.x, entity.y, entity.char, fg=entity.color)
 
+    def free_tiles_around(self, x: int, y: int) -> list[tuple[int, int]]:
+        """The walkable tiles next to (x, y) that hold no entity at all."""
+        occupied = {(entity.x, entity.y) for entity in self.entities}
+        return [
+            (x + dx, y + dy)
+            for dx in (-1, 0, 1)
+            for dy in (-1, 0, 1)
+            if (dx, dy) != (0, 0)
+            and self.is_walkable(x + dx, y + dy)
+            and (x + dx, y + dy) not in occupied
+        ]
+
     def get_blocking_entity_at(self, x: int, y: int) -> Entity | None:
         for entity in self.entities:
             if entity.blocks_movement and entity.x == x and entity.y == y:

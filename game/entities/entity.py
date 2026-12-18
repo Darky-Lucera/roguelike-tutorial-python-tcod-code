@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import math
+from collections.abc import Callable
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
@@ -12,6 +13,7 @@ from game.entities.render_order import RenderOrder
 if TYPE_CHECKING:
     import tcod.event
 
+    from game.engine import Engine
     from game.entities.components.ai import BaseAI
     from game.entities.components.consumable import Consumable
     from game.entities.components.fighter import Fighter
@@ -97,6 +99,7 @@ class Actor(Entity):
         fighter: Fighter,
         inventory: Inventory,
         level: Level,
+        drops: list[Item] | None = None,
     ) -> None:
         super().__init__(
             x               = x,
@@ -120,6 +123,8 @@ class Actor(Entity):
         if self.ai is not None:
             self.ai.entity = self
 
+        self.drops = drops if drops is not None else []
+
     @property
     def is_alive(self) -> bool:
         return self.fighter.hp > 0
@@ -138,6 +143,7 @@ class Item(Entity):
         consumable: Consumable,
         # Part-10. Exercise 3: Persistent item keys
         key: tcod.event.KeySym | None,
+        on_pickup: Callable[[Engine], None] | None = None,
     ) -> None:
         super().__init__(
             x               = x,
@@ -153,6 +159,8 @@ class Item(Entity):
 
         # Part-10. Exercise 3: Persistent item keys
         self.key = key
+
+        self.on_pickup = on_pickup
 
 
 class StairsDirection(Enum):
