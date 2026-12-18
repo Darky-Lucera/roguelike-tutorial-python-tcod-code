@@ -41,6 +41,9 @@ CHEST               = Color(180, 128,  40)  # Part-5. Exercise 3: Passive blocki
 
 CONFUSION_SCROLL    = Color(207,  63, 255)
 LIGHTNING_SCROLL    = Color(255, 255,   0)
+MAPPING_SCROLL      = Color(127, 191, 255)  # Part-11. Exercise 1: Scroll of mapping
+DRAIN_SCROLL        = Color(127, 255,  63)  # Part-11. Exercise 2: Drain scroll
+TELEPORT_SCROLL     = Color(255,  63, 191)  # Part-11. Exercise 3: Teleport scroll
 
 # Map colors: unseen
 UNSEEN_FG           = Color(255, 255, 255)

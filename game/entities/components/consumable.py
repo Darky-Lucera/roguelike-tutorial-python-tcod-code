@@ -193,3 +193,95 @@ class ConfusionConsumable(Consumable):
                 turns_remaining = self.number_of_turns,
             )
         self.consume()
+
+
+# Part-11. Exercise 1: Scroll of mapping
+class MappingConsumable(Consumable):
+
+    def activate(self, _action: ItemAction, engine: Engine, _consumer: Actor) -> None:
+        engine.game_map.revealed |= engine.game_map.mapped_tiles
+        engine.game_map.explored |= engine.game_map.mapped_tiles
+
+        MessageLog.add_message(
+            "The scroll reveals the layout of this floor!",
+            colors.STATUS_EFFECT_APPLIED,
+        )
+        self.consume()
+
+
+# Part-11. Exercise 2: Drain scroll
+class DrainConsumable(Consumable):
+
+    def __init__(self, damage: float) -> None:
+        self.damage = damage
+
+    def get_action(self, _consumer: Actor, _engine: Engine) -> TargetRequest:
+        return TargetRequest(
+            item   = self.entity,
+            prompt = "Select a target to drain.",
+        )
+
+    def activate(self, action: ItemAction, engine: Engine, consumer: Actor) -> None:
+        if action.target_pos is None:
+            raise Impossible("You need to select a target")
+
+        if not engine.game_map.visible[action.target_pos]:
+            raise Impossible("You cannot target an area you cannot see.")
+
+        target = engine.game_map.get_actor_at(*action.target_pos)
+
+        if not target or target is consumer or target.ai is None:
+            raise Impossible("You must select an enemy to target.")
+
+        amount_drained = min(self.damage, target.fighter.hp)
+
+        MessageLog.add_message(
+            f"You drain {amount_drained:.1f} HP from the {target.name}!",
+            colors.PLAYER_ATTACK,
+        )
+        target.fighter.take_damage(amount_drained)
+
+        amount_recovered = consumer.fighter.heal(amount_drained)
+        MessageLog.add_message(
+            f"You recover {amount_recovered:.1f} HP!",
+            colors.HEALTH_RECOVERED,
+        )
+        self.consume()
+
+
+# Part-11. Exercise 3: Teleport scroll
+class TeleportConsumable(Consumable):
+
+    def get_action(self, _consumer: Actor, _engine: Engine) -> TargetRequest:
+        return TargetRequest(
+            item   = self.entity,
+            prompt = "Select a destination.",
+        )
+
+    def activate(self, action: ItemAction, engine: Engine, consumer: Actor) -> None:
+        if action.target_pos is None:
+            raise Impossible("You need to select a target")
+
+        x, y = action.target_pos
+        game_map = engine.game_map
+
+        if not game_map.in_bounds(x, y):
+            raise Impossible("You cannot teleport out of the map.")
+
+        if (x, y) == (consumer.x, consumer.y):
+            raise Impossible("You are already there.")
+
+        if not game_map.explored[x, y]:
+            raise Impossible("You cannot teleport to a place you have not explored.")
+
+        if not game_map.tiles["walkable"][x, y]:
+            raise Impossible("You cannot teleport into a wall.")
+
+        if game_map.get_blocking_entity_at(x, y) is not None:
+            raise Impossible("You cannot teleport onto another actor.")
+
+        consumer.place(x, y, game_map)
+        for item in engine.game_map.get_items_at(consumer.x, consumer.y):
+            item.consumable.on_contact(engine=engine, consumer=consumer)
+        MessageLog.add_message("You teleport!", colors.STATUS_EFFECT_APPLIED)
+        self.consume()
