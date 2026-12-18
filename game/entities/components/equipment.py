@@ -44,6 +44,22 @@ class Equipment(ActorComponent):
 
         return bonus
 
+    @property
+    def dexterity_bonus(self) -> float:
+        bonus = 0.0
+
+        if self.weapon and self.weapon.equippable:
+            bonus += self.weapon.equippable.dexterity_bonus
+
+        if self.armor and self.armor.equippable:
+            bonus += self.armor.equippable.dexterity_bonus
+
+        return bonus
+
+    @property
+    def has_ranged_weapon(self) -> bool:
+        return bool(self.weapon and self.weapon.equippable and self.weapon.equippable.ranged)
+
     def item_is_equipped(self, item: Item) -> bool:
         return self.weapon is item or self.armor is item
 

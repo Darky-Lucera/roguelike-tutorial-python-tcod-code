@@ -6,9 +6,10 @@ import numpy as np
 import tcod
 
 from game import dice
-from game.actions import BumpAction, MovementAction
+from game.actions import BumpAction, FireAction, MovementAction
 from game.data import colors
 from game.entities.components.base_component import ActorComponent
+from game.exceptions import Impossible
 from game.message_log import MessageLog
 
 if TYPE_CHECKING:
@@ -96,6 +97,20 @@ class HostileEnemy(BaseAI):
                 dx = dest_x - entity.x,
                 dy = dest_y - entity.y,
             ).perform(engine, entity)
+
+
+class ArcherEnemy(BaseAI):
+    """Never moves. Shoots at the player whenever it can see them."""
+
+    def perform(self, engine: Engine, entity: Actor) -> None:
+        if not engine.game_map.visible[entity.x, entity.y]:
+            return
+
+        try:
+            FireAction(engine.player.x, engine.player.y).perform(engine, entity)
+
+        except Impossible:
+            pass  # No clear shot this turn: the archer waits
 
 
 # Part-7. Exercise 3: Flee behavior

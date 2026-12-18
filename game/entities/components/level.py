@@ -52,3 +52,7 @@ class Level(ActorComponent):
     def increase_defense(self, amount: float = config.LEVEL_STAT_DEFENSE) -> None:
         self.entity.fighter.base_defense += amount
         self.increase_level()
+
+    def increase_dexterity(self, amount: float = config.LEVEL_STAT_DEXTERITY) -> None:
+        self.entity.fighter.base_dexterity += amount
+        self.increase_level()

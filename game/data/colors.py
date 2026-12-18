@@ -32,6 +32,7 @@ PLAYER              = Color(255, 255, 255)
 ORC                 = Color( 63, 127,  63)
 TROLL               = Color(  0, 127,   0)
 OGRE                = Color(130, 110,  70)
+ARCHER              = Color(191, 127,  63)
 GHOUL               = Color(127, 191, 127)  # Part-18. Exercise 2: New monster: Ghoul
 GRAKH               = Color(160,  32,  32)
 
@@ -61,6 +62,7 @@ DAGGER              = Color(  0, 191, 255)
 SWORD               = Color(  0, 191, 255)
 LEATHER_ARMOR       = Color(139,  69,  19)
 CHAIN_MAIL          = Color(139,  69,  19)
+BOW                 = Color(160, 110,  60)
 
 # Animation colors
 LIGHTNING_BOLT       = Color(255, 255,   0)
@@ -71,6 +73,7 @@ CONFUSION_PROJECTILE = Color(207,  63, 255)
 CONFUSION_FLASH      = Color(223, 127, 255)
 PLAYER_ATTACK_FLASH  = Color(224, 224, 224)
 ENEMY_ATTACK_FLASH   = Color(255,  64,  64)
+ARROW                = Color(224, 224, 224)
 
 # Map colors: unseen
 UNSEEN_FG           = Color(255, 255, 255)

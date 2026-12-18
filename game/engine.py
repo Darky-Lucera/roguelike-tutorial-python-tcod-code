@@ -120,9 +120,9 @@ class Engine:
         if not self.start_turn(action):
             return False
 
-        Animations.finish_all()
+        Animations.finish_all(self.game_map)
         self.handle_enemy_turns()
-        Animations.finish_all()
+        Animations.finish_all(self.game_map)
         self.end_turn()
         return True
 
