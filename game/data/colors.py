@@ -64,6 +64,13 @@ CHAIN_MAIL          = Color(139,  69,  19)
 
 # Animation colors
 LIGHTNING_BOLT       = Color(255, 255,   0)
+LIGHTNING_FLASH      = Color(255, 255, 160)
+FIREBALL_PROJECTILE  = Color(255, 160,   0)
+FIREBALL_EXPLOSION   = Color(255,  96,   0)
+CONFUSION_PROJECTILE = Color(207,  63, 255)
+CONFUSION_FLASH      = Color(223, 127, 255)
+PLAYER_ATTACK_FLASH  = Color(224, 224, 224)
+ENEMY_ATTACK_FLASH   = Color(255,  64,  64)
 
 # Map colors: unseen
 UNSEEN_FG           = Color(255, 255, 255)

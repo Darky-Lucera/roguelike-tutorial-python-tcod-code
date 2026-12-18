@@ -37,6 +37,10 @@ SWORD         = "/"
 LEATHER_ARMOR = "["
 CHAIN_MAIL    = "["
 
+# Projectile sprites
+FIREBALL  = "*"
+CONFUSION = "."
+
 # Projectile sprites, by direction of travel
 PROJECTILE_HORIZONTAL = "-"
 PROJECTILE_VERTICAL   = "|"

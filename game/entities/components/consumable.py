@@ -8,8 +8,8 @@ from game.actions import (
     ItemAction,
     TargetRequest,
 )
-from game.animations import Animations, Projectile
-from game.data import colors
+from game.animations import Animations, Explosion, Flash, Projectile
+from game.data import colors, sprites
 from game.entities.components.ai import ConfusedEnemy
 from game.entities.components.base_component import ItemComponent
 from game.entities.components.inventory import Inventory
@@ -17,6 +17,8 @@ from game.exceptions import Impossible
 from game.message_log import MessageLog
 
 if TYPE_CHECKING:
+    import numpy as np
+
     from game.actions import Action
     from game.engine import Engine
     from game.entities.entity import Actor
@@ -154,6 +156,17 @@ class LightningDamageConsumable(Consumable):
                 end       = (target.x, target.y),
                 color     = colors.LIGHTNING_BOLT,
                 trail     = True,
+                on_finish = lambda: self.flash(engine, target, consumer),
+            ),
+            engine.game_map,
+        )
+
+    def flash(self, engine: Engine, target: Actor, consumer: Actor) -> None:
+        Animations.add(
+            Flash(
+                x         = target.x,
+                y         = target.y,
+                color     = colors.LIGHTNING_FLASH,
                 on_finish = lambda: self.strike(target, consumer),
             ),
             engine.game_map,
@@ -196,6 +209,33 @@ class ConfusionConsumable(Consumable):
         if target is consumer:
             raise Impossible("You cannot confuse yourself!")
 
+        self.consume()
+        Animations.add(
+            Projectile(
+                start     = (consumer.x, consumer.y),
+                end       = (target.x, target.y),
+                color     = colors.CONFUSION_PROJECTILE,
+                char      = sprites.CONFUSION,
+                on_finish = lambda: self.flash(engine, target),
+            ),
+            engine.game_map,
+        )
+
+    def flash(self, engine: Engine, target: Actor) -> None:
+        Animations.add(
+            Flash(
+                x         = target.x,
+                y         = target.y,
+                color     = colors.CONFUSION_FLASH,
+                on_finish = lambda: self.confuse(target),
+            ),
+            engine.game_map,
+        )
+
+    def confuse(self, target: Actor) -> None:
+        if not target.is_alive:
+            return
+
         MessageLog.add_message(
             f"The eyes of the {target.name} look vacant, as it starts to stumble around!",
             colors.STATUS_EFFECT_APPLIED,
@@ -208,7 +248,6 @@ class ConfusionConsumable(Consumable):
                 previous_ai     = target.ai,
                 turns_remaining = self.number_of_turns,
             )
-        self.consume()
 
 
 class FireballDamageConsumable(Consumable):
@@ -235,10 +274,36 @@ class FireballDamageConsumable(Consumable):
             raise Impossible("You cannot target an area you cannot see.")
 
         x, y = target_pos
-        target_area = engine.game_map.get_aoe_weights_in_radius(x, y, self.radius)
-        targets_hit = False
+        weights = engine.game_map.get_aoe_weights_in_radius(x, y, self.radius)
+        if not any(weights[actor.x, actor.y] > 0.0 for actor in engine.game_map.actors):
+            raise Impossible("There are no targets in the radius.")
+
+        self.consume()
+        Animations.add(
+            Projectile(
+                start     = (consumer.x, consumer.y),
+                end       = (x, y),
+                color     = colors.FIREBALL_PROJECTILE,
+                char      = sprites.FIREBALL,
+                on_finish = lambda: self.explode(engine, target_pos, consumer),
+            ),
+            engine.game_map,
+        )
+
+    def explode(self, engine: Engine, center: tuple[int, int], consumer: Actor) -> None:
+        weights = engine.game_map.get_aoe_weights_in_radius(*center, self.radius)
+        Animations.add(
+            Explosion(
+                weights   = weights,
+                color     = colors.FIREBALL_EXPLOSION,
+                on_finish = lambda: self.burn(engine, weights, consumer),
+            ),
+            engine.game_map,
+        )
+
+    def burn(self, engine: Engine, weights: np.ndarray, consumer: Actor) -> None:
         for actor in list(engine.game_map.actors):
-            weight = float(target_area[actor.x, actor.y])
+            weight = float(weights[actor.x, actor.y])
             if weight > 0.0:
                 damage = self.damage * weight
                 MessageLog.add_message(
@@ -247,12 +312,6 @@ class FireballDamageConsumable(Consumable):
                     colors.PLAYER_ATTACK,
                 )
                 actor.fighter.take_damage(damage, source=consumer)
-                targets_hit = True
-
-        if not targets_hit:
-            raise Impossible("There are no targets in the radius.")
-
-        self.consume()
 
 
 # Part-11. Exercise 1: Scroll of mapping
