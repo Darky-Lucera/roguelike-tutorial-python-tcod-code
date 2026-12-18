@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import logging
+import tomllib
 from dataclasses import dataclass
+from pathlib import Path
 
 import tcod.event
+
+logger = logging.getLogger(__name__)
 
 _SPECIAL_KEY_NAMES = {
     tcod.event.KeySym.ESCAPE: "Esc",
@@ -128,6 +133,39 @@ WINDOW_HELP = [
     ("[ Ctrl ] + [ 0 ]", "Reset the zoom"),  # Part-22. Exercise 2: Reset the zoom
 ]
 
+# Commands active during play
+GAME_COMMANDS = [command for commands in HELP_SECTIONS.values() for command in commands]
+
+# The name each command has in the key file
+COMMANDS = {
+    "move_up":         MOVE_UP,
+    "move_down":       MOVE_DOWN,
+    "move_left":       MOVE_LEFT,
+    "move_right":      MOVE_RIGHT,
+    "move_up_left":    MOVE_UP_LEFT,
+    "move_up_right":   MOVE_UP_RIGHT,
+    "move_down_left":  MOVE_DOWN_LEFT,
+    "move_down_right": MOVE_DOWN_RIGHT,
+    "wait":            WAIT,
+    "pickup":          PICKUP,
+    "inventory":       INVENTORY,
+    "drop":            DROP,
+    "fire":            FIRE,
+    "aim":             AIM,
+    "stairs":          STAIRS,
+    "look":            LOOK,  # Part-21. Exercise 2: Look mode
+    "character":       CHARACTER,
+    "help":            HELP,
+    "main_menu":       MAIN_MENU,
+    "log_scroll_up":   LOG_SCROLL_UP,
+    "log_scroll_down": LOG_SCROLL_DOWN,
+    "new_game":        NEW_GAME,
+    "continue":        CONTINUE,
+    "quit":            QUIT,
+    "select":          SELECT,
+    "exit":            EXIT,
+}
+
 # Part-10. Exercise 4: Item hotkey constants and key_label
 HEALTH_POTION    = tcod.event.KeySym.H
 BACKPACK_SCROLL  = tcod.event.KeySym.B
@@ -145,3 +183,110 @@ SWORD         = tcod.event.KeySym.N2
 BOW           = tcod.event.KeySym.N3
 LEATHER_ARMOR = tcod.event.KeySym.N6
 CHAIN_MAIL    = tcod.event.KeySym.N7
+
+
+# Part-10. Exercise 4: Item hotkey constants and key_label
+# Not in COMMANDS, so the key file cannot change them, but no command may take them
+ITEM_KEYS = Command(
+    [
+        HEALTH_POTION,
+        BACKPACK_SCROLL,
+        CONFUSION_SCROLL,
+        FIREBALL_SCROLL,
+        LIGHTNING_SCROLL,
+        MAPPING_SCROLL,   # Part-11. Exercise 1: Scroll of mapping
+        DRAIN_SCROLL,     # Part-11. Exercise 2: Drain scroll
+        TELEPORT_SCROLL,  # Part-11. Exercise 3: Teleport scroll
+        DAGGER,
+        SWORD,
+        BOW,
+        LEATHER_ARMOR,
+        CHAIN_MAIL,
+    ],
+    "Item keys",
+)
+
+
+def load_bindings(path: Path) -> None:
+    """Replace the default keys with the ones in a TOML file, if the file exists."""
+    if not path.exists():
+        return
+
+    try:
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
+        data = tomllib.loads(text)
+
+    except (OSError, tomllib.TOMLDecodeError) as ex:
+        logger.warning("Could not read %s, using the default keys: %s", path, ex)
+        return
+
+    for name in data:
+        if name != "keys":
+            logger.warning("%s: %r is not inside [keys], ignored.", path, name)
+
+    bindings = data.get("keys", {})
+    if not isinstance(bindings, dict):
+        logger.warning("%s: [keys] must be a table, using the default keys.", path)
+        return
+
+    default_keys = {command: command.syms for command in COMMANDS.values()}
+    for name, key_names in bindings.items():
+        command = COMMANDS.get(name)
+        if command is None:
+            logger.warning("%s: unknown command %r, ignored.", path, name)
+            continue
+
+        syms = _parse_keys(key_names)
+        if syms is None:
+            logger.warning("%s: bad keys for %r, keeping %s.", path, name, command.label)
+            continue
+
+        command.syms = syms
+
+    if _has_shared_keys(path):
+        logger.warning("%s: two commands share a key, using the default keys.", path)
+        for command, syms in default_keys.items():
+            command.syms = syms
+
+
+def _parse_keys(key_names: object) -> list[tcod.event.KeySym] | None:
+    if not isinstance(key_names, list) or not key_names:
+        return None
+
+    syms = []
+    for key_name in key_names:
+        if not isinstance(key_name, str):
+            return None
+
+        try:
+            syms.append(tcod.event.KeySym[key_name.upper()])
+
+        except KeyError:
+            return None
+
+    return syms
+
+
+def _has_shared_keys(path: Path) -> bool:
+    # Each screen reads only its own keys, so two screens may share a key
+    screens = {
+        "play":      [*GAME_COMMANDS, ITEM_KEYS],
+        "inventory": [EXIT, ITEM_KEYS],
+        "targeting": [*(command for command, _ in MOVES), SELECT, EXIT],
+        "main menu": [NEW_GAME, CONTINUE, QUIT],
+    }
+
+    shared = False
+    for screen, commands in screens.items():
+        owners: dict[tcod.event.KeySym, Command] = {}
+        for command in commands:
+            for sym in command.syms:
+                owner = owners.setdefault(sym, command)
+                if owner is not command:
+                    logger.warning(
+                        "%s: in the %s screen, %s is used by both %r and %r.",
+                        path, screen, key_label(sym), owner.description, command.description,
+                    )
+                    shared = True
+
+    return shared
