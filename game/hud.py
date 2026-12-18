@@ -204,10 +204,16 @@ def render_dungeon_level(
     dungeon_floor: int,
     y: int = config.HUD_Y,
 ) -> None:
+    # Part-19. Exercise 2: Final floor label
+    if dungeon_floor == config.FINAL_FLOOR:
+        text = "Final floor"
+    else:
+        text = f"Floor: {dungeon_floor}"
+
     console.print(
         x    = 0,
         y    = y,
-        text = f"Floor: {dungeon_floor}",
+        text = text,
         fg   = colors.FLOOR,
     )
 

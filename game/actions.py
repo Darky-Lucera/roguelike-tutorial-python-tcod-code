@@ -187,6 +187,13 @@ class TakeStairsAction(Action):
 
             engine.game_world.descend_floor()
             MessageLog.add_message("You descend the staircase.", colors.DESCEND)
+
+            # Part-19. Exercise 1: Final floor warning
+            if engine.game_world.current_floor == config.FINAL_FLOOR:
+                MessageLog.add_message(
+                    "A smell of grilled meat fills the air. Grakh is waiting.",
+                    colors.FINAL_FLOOR_WARNING,
+                )
             return
 
         if stairs.direction == StairsDirection.UP and engine.game_world.current_floor > 1:
