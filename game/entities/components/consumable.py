@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from game import dice
 from game.actions import ItemAction
 from game.data import colors
 from game.entities.components.base_component import ItemComponent
@@ -57,18 +58,39 @@ class HealingConsumable(Consumable):
 class TreasureConsumable(Consumable):
     auto_activate = True
 
-    def __init__(self, value: int) -> None:
-        self.value = value
+    # Part-9. Exercise 1: Chests with surprises
+    def __init__(
+        self,
+        min_value: int,
+        max_value: int,
+        trap_chance: float,
+        trap_damage: float,
+    ) -> None:
+        self.min_value   = min_value
+        self.max_value   = max_value
+        self.trap_chance = trap_chance
+        self.trap_damage = trap_damage
 
     def on_contact(self, engine: Engine, consumer: Actor) -> None:
         if consumer is engine.player:
             super().on_contact(engine, consumer)
 
+    # Part-9. Exercise 1: Chests with surprises
     def activate(self, _action: ItemAction, engine: Engine, consumer: Actor) -> None:
-        consumer.inventory.gold += self.value
-        MessageLog.add_message(
-            f"You found {self.value} gold!",
-            colors.GOLD,
-        )
         engine.game_map.entities.remove(self.entity)
         self.entity.owner = None
+
+        if dice.rng.random() < self.trap_chance:
+            MessageLog.add_message(
+                f"The {self.entity.name} explodes, dealing {self.trap_damage:.1f} damage!",
+                colors.ENEMY_ATTACK,
+            )
+            consumer.fighter.take_damage(self.trap_damage)
+            return
+
+        value = dice.rng.randint(self.min_value, self.max_value)
+        consumer.inventory.gold += value
+        MessageLog.add_message(
+            f"You found {value} gold!",
+            colors.GOLD,
+        )
