@@ -8,6 +8,7 @@ RES_DIR    = _ROOT / "res"
 SAVE_DIR   = _ROOT / "savegames"
 SAVE_PATH  = SAVE_DIR / "savegame.sav"
 MORGUE_DIR = SAVE_DIR / "morgue"
+GRAVEYARD_PATH = SAVE_DIR / "graveyard.json"  # Part-20. Exercise 1: Graveyard
 
 # Screen / window
 SCREEN_WIDTH  = 80
@@ -35,6 +36,9 @@ BOSS_ROOM_HEIGHT  = 14
 
 # Morgue file
 MORGUE_LAST_MESSAGES = 10
+
+# Part-20. Exercise 2: Hall of fame
+HALL_OF_FAME_SIZE = 5
 
 # Limits by floor: (floor_minimum, value), sorted by floor
 MAX_ROOMS_BY_FLOOR    = [(1, 6), (2, 8), (3, 11), (5, 30)]

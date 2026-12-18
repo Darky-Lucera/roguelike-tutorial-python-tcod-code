@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from game.data import config
+from game.data.achievements import ACHIEVEMENTS  # Part-20. Exercise 4: Achievements
 from game.message_log import MessageLog
 
 if TYPE_CHECKING:
@@ -61,6 +62,13 @@ def morgue_text(engine: Engine, date: datetime) -> str:
     if kills:
         kills.append(f"{stats.total_kills:4}  Total")
 
+    # Part-20. Exercise 4: Achievements
+    achievements = [
+        f"{achievement.title}: {achievement.description}"
+        for achievement in ACHIEVEMENTS
+        if stats.kills[achievement.monster] >= achievement.kills
+    ]
+
     items     = Counter(item.name for item in engine.player.inventory.items)
     inventory = [f"{count:4}  {name}" for name, count in items.items()]
 
@@ -72,6 +80,7 @@ def morgue_text(engine: Engine, date: datetime) -> str:
         *_section("Summary", summary),
         *_section("Final stats", final_stats),
         *_section("Kills", kills or ["None"]),
+        *_section("Achievements", achievements or ["None"]),  # Part-20. Exercise 4: Achievements
         *_section("Inventory", inventory or ["Empty"]),
         *_section("Last messages", messages),
     ]
