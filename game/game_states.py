@@ -45,7 +45,7 @@ from game.setup_game import load_game, new_game
 
 if TYPE_CHECKING:
     from game.engine import Engine
-    from game.entities.entity import Item
+    from game.entities.entity import Actor, Item
 
 logger = logging.getLogger(__name__)
 
@@ -490,8 +490,15 @@ class GameState(BaseGameState):
 
         return then()
 
-    def run_enemy_turns(self) -> BaseGameState:
-        self.engine.handle_enemy_turns()
+    # Part-27. Exercise 2: One enemy at a time
+    def run_enemy_turns(self, waiting: list[Actor] | None = None) -> BaseGameState:
+        if waiting is None:
+            waiting = self.engine.enemies()
+
+        self.engine.handle_enemy_turns(waiting)
+        if waiting and self.engine.player.is_alive:
+            return self.play_animations(then=lambda: self.run_enemy_turns(waiting))
+
         return self.play_animations(then=self.finish_turn)
 
     def finish_turn(self) -> BaseGameState:

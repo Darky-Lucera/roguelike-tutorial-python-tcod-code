@@ -73,6 +73,9 @@ FLASH_DURATION           = 0.15    # seconds
 ANIMATION_STAGGER        = 0.05    # seconds between the starts of two animations
 ANIMATION_DURATION_SCALE = 1.0     # 0.0 resolves every animation at once
 
+# Part-27. Exercise 2: One enemy at a time
+ONE_ENEMY_AT_A_TIME      = False   # True plays each monster's animations before the next one acts
+
 # Combat
 DEFAULT_CRITICAL_CHANCE     = 0.1
 DEFAULT_CRITICAL_MULTIPLIER = 2.0

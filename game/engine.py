@@ -121,8 +121,12 @@ class Engine:
             return False
 
         Animations.finish_all(self.game_map)
-        self.handle_enemy_turns()
-        Animations.finish_all(self.game_map)
+        # Part-27. Exercise 2: One enemy at a time
+        waiting = self.enemies()
+        while waiting and self.player.is_alive:
+            self.handle_enemy_turns(waiting)
+            Animations.finish_all(self.game_map)
+
         self.end_turn()
         return True
 
@@ -145,11 +149,20 @@ class Engine:
 
         self.update_fov()  # recompute after every action
 
-    def handle_enemy_turns(self) -> None:
+    # Part-27. Exercise 2: One enemy at a time
+    def enemies(self) -> list[Actor]:
+        return [actor for actor in self.game_map.actors if actor is not self.player]
+
+    # Part-27. Exercise 2: One enemy at a time
+    def handle_enemy_turns(self, waiting: list[Actor]) -> None:
         if not self.player.is_alive:
             return
 
-        for actor in list(self.game_map.actors):
+        while waiting:
+            if config.ONE_ENEMY_AT_A_TIME and Animations.playing:
+                return
+
+            actor = waiting.pop(0)
             if actor.ai:
                 last_position = (actor.x, actor.y)  # Part-18. Exercise 3: The regenerating troll
                 actor.ai.perform(self, actor)

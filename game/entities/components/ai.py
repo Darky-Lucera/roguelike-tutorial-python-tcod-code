@@ -106,11 +106,37 @@ class ArcherEnemy(BaseAI):
         if not engine.game_map.visible[entity.x, entity.y]:
             return
 
+        # Part-27. Exercise 1: Archers keep their distance
+        if self.step_away(engine, entity):
+            return
+
         try:
             FireAction(engine.player.x, engine.player.y).perform(engine, entity)
 
         except Impossible:
             pass  # No clear shot this turn: the archer waits
+
+    # Part-27. Exercise 1: Archers keep their distance
+    def step_away(self, engine: Engine, entity: Actor) -> bool:
+        player   = engine.player
+        game_map = engine.game_map
+        if max(abs(player.x - entity.x), abs(player.y - entity.y)) > 1:
+            return False
+
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                x = entity.x + dx
+                y = entity.y + dy
+                if max(abs(player.x - x), abs(player.y - y)) < 2:
+                    continue
+
+                if not game_map.is_walkable(x, y) or game_map.get_blocking_entity_at(x, y):
+                    continue
+
+                MovementAction(dx, dy).perform(engine, entity)
+                return True
+
+        return False
 
 
 # Part-7. Exercise 3: Flee behavior
