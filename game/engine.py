@@ -20,6 +20,7 @@ from game.exceptions import Impossible
 from game.game_world import GameWorld
 from game.map.game_map import GameMap
 from game.message_log import MessageLog
+from game.run_stats import RunStats
 
 if TYPE_CHECKING:
     from game.game_states import BaseGameState
@@ -51,10 +52,13 @@ class Engine:
         self.fading_memory   = fading_memory
         self.memory_duration = memory_duration
 
-        # Part-1. Exercise 3: Add a wait action
-        self.turn_count    = 0
-
         self.won = False
+
+    @property
+    def run_stats(self) -> RunStats:
+        run_stats = self.player.run_stats
+        assert run_stats is not None, "the player always keeps run stats"
+        return run_stats
 
     def update_fov(self) -> None:
         self.game_map.visible[:] = tcod.map.compute_fov(
@@ -114,8 +118,7 @@ class Engine:
             MessageLog.add_message(str(ex), colors.INVALID)
             return False
 
-        # Part-1. Exercise 3: Add a wait action
-        self.turn_count += 1
+        self.run_stats.turns += 1
 
         if self.player.is_alive:
             self.handle_enemy_turns()
@@ -189,7 +192,7 @@ class Engine:
         )
 
         # Part-1. Exercise 3: Add a wait action
-        console.print(x=0, y=console.height - 1, text=f"Turns: {self.turn_count}")
+        console.print(x=0, y=console.height - 1, text=f"Turns: {self.run_stats.turns}")
 
     def save_as(self, filename: str | Path, active_state: BaseGameState) -> None:
         save_data = lzma.compress(

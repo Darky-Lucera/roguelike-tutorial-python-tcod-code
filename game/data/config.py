@@ -3,10 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 
 # Paths
-_ROOT     = Path(__file__).parent.parent.parent
-RES_DIR   = _ROOT / "res"
-SAVE_DIR  = _ROOT / "savegames"
-SAVE_PATH = SAVE_DIR / "savegame.sav"
+_ROOT      = Path(__file__).parent.parent.parent
+RES_DIR    = _ROOT / "res"
+SAVE_DIR   = _ROOT / "savegames"
+SAVE_PATH  = SAVE_DIR / "savegame.sav"
+MORGUE_DIR = SAVE_DIR / "morgue"
 
 # Screen / window
 SCREEN_WIDTH  = 80
@@ -31,6 +32,9 @@ ROOM_MAX_SIZE         = 12
 FINAL_FLOOR       = 10
 BOSS_ROOM_WIDTH   = 24
 BOSS_ROOM_HEIGHT  = 14
+
+# Morgue file
+MORGUE_LAST_MESSAGES = 10
 
 # Limits by floor: (floor_minimum, value), sorted by floor
 MAX_ROOMS_BY_FLOOR    = [(1, 6), (2, 8), (3, 11), (5, 30)]

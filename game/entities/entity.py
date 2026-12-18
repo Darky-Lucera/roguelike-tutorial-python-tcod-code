@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from game.entities.components.inventory import Inventory
     from game.entities.components.level import Level
     from game.map.game_map import GameMap
+    from game.run_stats import RunStats
 
 
 class Entity:
@@ -124,6 +125,8 @@ class Actor(Entity):
             self.ai.entity = self
 
         self.drops = drops if drops is not None else []
+
+        self.run_stats: RunStats | None = None
 
     @property
     def is_alive(self) -> bool:

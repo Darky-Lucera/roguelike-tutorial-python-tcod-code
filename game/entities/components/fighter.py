@@ -104,6 +104,18 @@ class Fighter(ActorComponent):
         self._hp = max(0.0, min(self.hp - amount, self.max_hp))
 
         if self.hp == 0:
+            # die() changes the glyph and color that record_kill() saves, so record the kill first
+            if (
+                isinstance(source, Actor)
+                and source is not self.entity
+                and source.run_stats is not None
+            ):
+                source.run_stats.record_kill(self.entity)
+            if self.entity.run_stats is not None:
+                if source is self.entity:
+                    self.entity.run_stats.killed_by = "your own hand"
+                else:
+                    self.entity.run_stats.killed_by = f"the {source.name}"
             self.die(source)
 
     # Part-18. Exercise 3: The regenerating troll
