@@ -334,6 +334,7 @@ class GameState(BaseGameState):
         if isinstance(action, BaseGameState):
             return action
 
+        floors_before = len(self.engine.game_world.floors)  # Part-16. Exercise 1: Autosave on a new floor
         if action is None or not self.engine.take_turn(action):
             return self
 
@@ -342,10 +343,24 @@ class GameState(BaseGameState):
             new_state.on_enter()
             return new_state
 
+        # Part-16. Exercise 1: Autosave on a new floor
+        if len(self.engine.game_world.floors) > floors_before:
+            self.autosave()
+
         if isinstance(self, ActionModalState):
             return MainGameState(self.engine)
 
         return self
+
+    # Part-16. Exercise 1: Autosave on a new floor
+    def autosave(self) -> None:
+        try:
+            self.engine.save_as(config.SAVE_PATH, self)
+        except Exception:  # pylint: disable=broad-exception-caught
+            logger.exception("Could not autosave the game.")
+            return
+
+        MessageLog.add_message("Game saved.")
 
     def use_item(self, item: Item) -> Action | BaseGameState | None:
         request = item.consumable.get_action(self.engine.player, self.engine)
