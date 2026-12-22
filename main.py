@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import math
+import sys
 import time
 from collections.abc import Callable
 
@@ -211,7 +212,29 @@ def save_game(state: BaseGameState) -> None:
             logger.exception("Could not save the game.")
 
 
+# Part-29. Exercise 3: A log file
+def start_log_file() -> None:
+    """Send the log to a file when the game runs without a terminal."""
+    if not getattr(sys, "frozen", False):
+        return
+
+    try:
+        config.SAVE_DIR.mkdir(parents=True, exist_ok=True)
+        logging.basicConfig(
+            filename = config.LOG_PATH,
+            filemode = "w",
+            encoding = "utf-8",
+            format   = "%(asctime)s %(levelname)s %(name)s: %(message)s",
+        )
+
+    except OSError:
+        # The log only helps to find problems; the game must start without it.
+        return
+
+
 def main() -> None:
+    start_log_file()  # Part-29. Exercise 3: A log file
+
     # Part-28. Exercise 1: Key file problems on screen
     problems = keys.load_bindings(config.KEYS_PATH)
     state: BaseGameState = MainMenuState()

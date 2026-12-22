@@ -3,21 +3,36 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from tcod.cffi import ffi, lib
+
 # Paths
 _ROOT      = Path(__file__).parent.parent.parent
 
-# In a frozen executable, _ROOT is the folder of the bundled files (a temporary
-# one with --onefile), so files the player writes go next to the executable.
-if getattr(sys, "frozen", False):
-    _USER_DIR = Path(sys.executable).parent
-else:
-    _USER_DIR = _ROOT
+# Part-29. Exercise 4: The player's data folder
+def _user_dir() -> Path:
+    """Return the folder for the files the player writes."""
+    if not getattr(sys, "frozen", False):
+        return _ROOT
+
+    path = lib.SDL_GetPrefPath(b"Roguelike Tutorial", b"roguelike")
+    if path == ffi.NULL:
+        return Path(sys.executable).parent
+
+    try:
+        return Path(ffi.string(path).decode("utf-8"))
+
+    finally:
+        lib.SDL_free(path)
+
+
+_USER_DIR = _user_dir()
 
 RES_DIR    = _ROOT / "res"
 SAVE_DIR   = _USER_DIR / "savegames"
 SAVE_PATH  = SAVE_DIR / "savegame.sav"
 MORGUE_DIR = SAVE_DIR / "morgue"
 KEYS_PATH  = _USER_DIR / "keys.toml"
+LOG_PATH   = SAVE_DIR / "game.log"  # Part-29. Exercise 3: A log file
 ZOOM_PATH  = SAVE_DIR / "zoom.txt"  # Part-22. Exercise 1: Remember the zoom
 GRAVEYARD_PATH = SAVE_DIR / "graveyard.json"  # Part-20. Exercise 1: Graveyard
 
