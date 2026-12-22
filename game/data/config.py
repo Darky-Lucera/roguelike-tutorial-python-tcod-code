@@ -1,14 +1,23 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 # Paths
 _ROOT      = Path(__file__).parent.parent.parent
+
+# In a frozen executable, _ROOT is the folder of the bundled files (a temporary
+# one with --onefile), so files the player writes go next to the executable.
+if getattr(sys, "frozen", False):
+    _USER_DIR = Path(sys.executable).parent
+else:
+    _USER_DIR = _ROOT
+
 RES_DIR    = _ROOT / "res"
-SAVE_DIR   = _ROOT / "savegames"
+SAVE_DIR   = _USER_DIR / "savegames"
 SAVE_PATH  = SAVE_DIR / "savegame.sav"
 MORGUE_DIR = SAVE_DIR / "morgue"
-KEYS_PATH  = _ROOT / "keys.toml"
+KEYS_PATH  = _USER_DIR / "keys.toml"
 ZOOM_PATH  = SAVE_DIR / "zoom.txt"  # Part-22. Exercise 1: Remember the zoom
 GRAVEYARD_PATH = SAVE_DIR / "graveyard.json"  # Part-20. Exercise 1: Graveyard
 
