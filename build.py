@@ -19,6 +19,8 @@ def main() -> None:
         "main.py",
     ])
 
+    shutil.copy("keys.example.toml", "dist/roguelike")
+
     archive = shutil.make_archive(f"dist/roguelike-{config.VERSION}", "zip", "dist", "roguelike")
     print(f"Created {archive}")
 

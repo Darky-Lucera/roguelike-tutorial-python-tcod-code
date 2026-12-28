@@ -1,0 +1,49 @@
+# Default keys. To change them, copy this file as keys.toml to:
+#   From source:           the folder of main.py
+#   Executable, Windows:   %APPDATA%\Roguelike Tutorial\roguelike
+#   Executable, macOS:     ~/Library/Application Support/Roguelike Tutorial/roguelike
+#   Executable, Linux:     ~/.local/share/Roguelike Tutorial/roguelike
+#
+# A command that is not in keys.toml keeps its default keys.
+# Key names: https://python-tcod.readthedocs.io/en/latest/tcod/event.html#tcod.event.KeySym
+#
+# If two commands on the same screen share a key, the game uses all the default keys.
+# These keys are reserved for items, so the movement, action and message log
+# commands and "exit" cannot use them: H B C F L M R T N1 N2 N3 N6 N7
+
+[keys]
+# Movement (also moves the targeting cursor)
+move_up         = ["UP", "KP_8"]
+move_down       = ["DOWN", "KP_2"]
+move_left       = ["LEFT", "KP_4"]
+move_right      = ["RIGHT", "KP_6"]
+move_up_left    = ["KP_7"]
+move_up_right   = ["KP_9"]
+move_down_left  = ["KP_1"]
+move_down_right = ["KP_3"]
+wait            = ["PERIOD", "KP_5", "CLEAR"]
+
+# Actions
+pickup    = ["G"]
+inventory = ["I"]       # Open the inventory to use an item
+drop      = ["D"]       # Open the inventory to drop an item
+fire      = ["SPACE"]   # Shoot the nearest enemy
+aim       = ["TAB"]     # Aim and shoot
+stairs    = ["RETURN", "KP_ENTER"]
+look      = ["X"]
+character = ["S"]       # Show your stats
+help      = ["F1"]
+main_menu = ["ESCAPE"]  # Save and return to the menu
+
+# Message log
+log_scroll_up   = ["PAGEUP"]
+log_scroll_down = ["PAGEDOWN"]
+
+# Main menu
+new_game = ["N"]
+continue = ["C"]
+quit     = ["ESCAPE"]
+
+# Menus and targeting
+select = ["RETURN", "KP_ENTER"]  # Confirm the target
+exit   = ["ESCAPE"]              # Close the menu or cancel targeting
