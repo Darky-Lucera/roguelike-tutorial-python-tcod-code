@@ -7,3 +7,10 @@ dependencies = [
     "numpy>=2.4,<3",
     "tcod>=21.2,<22",
 ]
+
+[dependency-groups]
+dev = [
+    "pillow>=13.0.0",
+    "pyinstaller>=6.22.3",
+    "types-pyinstaller>=6.22.1.20261122",
+]

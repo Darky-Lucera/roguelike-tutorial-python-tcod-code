@@ -12,6 +12,7 @@ ENV/
 # Packaging and build artifacts
 build/
 dist/
+*.spec
 site/
 *.egg-info/
 .eggs/
