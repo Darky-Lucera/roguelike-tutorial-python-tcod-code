@@ -58,7 +58,7 @@ where.exe pyflakes >nul 2>nul
 if errorlevel 1 (
     echo Skipping pyflakes: command not found.
 ) else (
-    pyflakes game main.py
+    pyflakes main.py
     if errorlevel 1 exit /b !errorlevel!
 )
 
@@ -82,7 +82,7 @@ where.exe pylint >nul 2>nul
 if errorlevel 1 (
     echo Skipping pylint: command not found.
 ) else (
-    pylint --recursive=y game main.py
+    pylint --recursive=y main.py
     if errorlevel 1 exit /b !errorlevel!
 )
 
